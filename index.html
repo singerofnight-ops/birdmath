@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Птичий двор: Учим цифры!</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+
+    <style>
+        html, body, #root {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            background-color: white;
+        }
+        
+        body {
+            font-family: 'Balsamiq Sans', cursive;
+            overflow: hidden; /* Для экрана прячем скролл */
+            user-select: none;
+        }
+
+        /* Анимации */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .cloud-float { animation: float 3s ease-in-out infinite; }
+
+        @keyframes happyJump {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-20px) scale(1.1); }
+        }
+        .happy-jump { animation: happyJump 0.5s ease-in-out; }
+
+        .sun {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            width: 150px;
+            height: 150px;
+            background: #FFD700;
+            border-radius: 50%;
+            box-shadow: 0 0 50px #FF8C00;
+            animation: pulse 4s infinite alternate;
+            z-index: 0;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 30px #FF8C00; }
+            100% { transform: scale(1.05); box-shadow: 0 0 60px #FF8C00; }
+        }
+
+        .cloud-hidden {
+            opacity: 0;
+            transform: scale(0.5) translateY(50px) !important;
+            pointer-events: none;
+        }
+
+        /* --- Стили для печати --- */
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body { 
+                overflow: auto; 
+                background: white !important;
+            }
+            .no-print { 
+                display: none !important; 
+            }
+            .print-only { 
+                display: block !important; 
+            }
+            .print-page {
+                page-break-after: always;
+                padding: 20px;
+            }
+        }
+        
+        .print-only { display: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Общие данные
+        const BIRDS = [
+            { name: "Курочка", emoji: "🐔" },
+            { name: "Петушок", emoji: "🐓" },
+            { name: "Уточка", emoji: "🦆" },
+            { name: "Гусь", emoji: "🪿" },
+            { name: "Индейка", emoji: "🦃" },
+            { name: "Цыплята", emoji: "🐤" },
+            { name: "Утята", emoji: "🐥" }
+        ];
+
+        // Звуковой движок
+        let audioCtx = null;
+        const playSound = (type) => {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'pop') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'win') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(554.37, audioCtx.currentTime + 0.1);
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.2);
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.5);
+            } else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.2);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.2);
+            }
+        };
+
+        // --- КОМПОНЕНТЫ UI ---
+        const BackButton = ({ onBack }) => (
+            <button onClick={onBack} className="absolute top-4 left-4 z-50 bg-white/80 hover:bg-white text-blue-500 font-bold py-2 px-4 rounded-full shadow-md transition-transform active:scale-95 flex items-center gap-2 no-print">
+                <span>🔙</span> Назад в меню
+            </button>
+        );
+
+        const FarmBackground = () => (
+            <div className="absolute inset-0 z-0 pointer-events-none no-print bg-gradient-to-b from-sky-300 to-sky-100">
+                <div className="sun"></div>
+                <div className="absolute bottom-0 w-full h-[35%] bg-green-400 border-t-4 border-green-500 shadow-[inset_0_20px_20px_rgba(0,0,0,0.05)]"></div>
+                <div className="absolute bottom-[35%] left-[5%] text-9xl drop-shadow-md">🏡</div>
+                <div className="absolute bottom-[38%] left-[25%] text-6xl drop-shadow-md">🌳</div>
+                <div className="absolute bottom-[35%] right-[10%] text-8xl drop-shadow-md">🌲</div>
+            </div>
+        );
+
+        // --- ИГРА 1: СЧЕТ ---
+        const CountingGame = ({ onBack }) => {
+            const [currentBird, setCurrentBird] = useState(BIRDS[0]);
+            const [targetCount, setTargetCount] = useState(1);
+            const [clouds, setClouds] = useState([]);
+            const [isSuccess, setIsSuccess] = useState(false);
+
+            const generateLevel = () => {
+                setIsSuccess(false);
+                setCurrentBird(BIRDS[Math.floor(Math.random() * BIRDS.length)]);
+                const count = Math.floor(Math.random() * 5) + 1;
+                setTargetCount(count);
+
+                let cloudNumbers = [count];
+                while(cloudNumbers.length < 3) {
+                    let r = Math.floor(Math.random() * 5) + 1;
+                    if(!cloudNumbers.includes(r)) cloudNumbers.push(r);
+                }
+                cloudNumbers.sort(() => Math.random() - 0.5);
+                setClouds(cloudNumbers.map((num, index) => ({ id: index, number: num, hidden: false })));
+            };
+
+            useEffect(() => { generateLevel(); }, []);
+
+            const handleCloudClick = (number, id) => {
+                if (isSuccess) return;
+                playSound('pop');
+                if (number === targetCount) {
+                    setClouds(prev => prev.map(c => c.id === id ? { ...c, hidden: true } : c));
+                    setIsSuccess(true);
+                    setTimeout(() => playSound('win'), 100);
+                    setTimeout(generateLevel, 2000);
+                } else {
+                    setClouds(prev => prev.map(c => c.id === id ? { ...c, hidden: true } : c));
+                }
+            };
+
+            return (
+                <div className="w-full h-full relative overflow-hidden">
+                    <FarmBackground />
+                    <BackButton onBack={onBack} />
+                    
+                    <div className="absolute top-16 w-full flex justify-center z-20">
+                        <div className="flex gap-3 bg-white/60 p-3 rounded-full shadow-lg backdrop-blur-sm">
+                            {[1, 2, 3, 4, 5].map(n => (
+                                <div key={n} className={`w-16 h-16 flex items-center justify-center rounded-full text-4xl font-black ${n === targetCount && isSuccess ? 'bg-green-400 text-white animate-pulse' : 'bg-white text-blue-500'} transition-all duration-300`}>{n}</div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="absolute top-[35%] w-full flex justify-center gap-8 z-10 px-4">
+                        {clouds.map((cloud, index) => (
+                            <div key={cloud.id} onClick={() => handleCloudClick(cloud.number, cloud.id)}
+                                className={`relative cursor-pointer transition-all duration-300 transform hover:scale-110 cloud-float ${cloud.hidden ? 'cloud-hidden' : ''}`}
+                                style={{ animationDelay: `${index * 0.2}s`, filter: 'drop-shadow(0 10px 8px rgba(0,0,0,0.15))' }}>
+                                <svg width="140" height="90" viewBox="0 0 140 100" fill="white" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M40 90C17.9086 90 0 72.0914 0 50C0 27.9086 17.9086 10 40 10C42.8718 10 45.6708 10.3013 48.3615 10.8711C53.7915 4.31682 62.1558 0 71.5 0C87.4143 0 100.567 11.8344 103.116 27.2023C104.912 26.4172 106.879 26 109 26C124.464 26 137 38.536 137 54C137 69.464 124.464 82 109 82C107.591 82 106.206 81.8961 104.852 81.6953C101.401 86.6346 95.5393 90 89 90H40Z"/>
+                                </svg>
+                                <div className="absolute inset-0 flex items-center justify-center pt-2">
+                                    <span className="text-6xl font-black text-sky-500">{cloud.number}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {isSuccess && <div className="absolute top-[50%] w-full flex justify-center z-30 happy-jump"><div className="text-6xl font-bold text-yellow-300 drop-shadow-[0_4px_4px_#FF8C00]">УРА!</div></div>}
+
+                    <div className="absolute bottom-[5%] left-[20%] right-[20%] flex flex-wrap justify-center items-end gap-4 z-20 pointer-events-none">
+                        {Array.from({ length: targetCount }).map((_, i) => (
+                            <div key={i} className={`text-8xl drop-shadow-xl ${isSuccess ? 'happy-jump' : ''}`} style={{ animationDelay: `${i * 0.15}s` }}>{currentBird.emoji}</div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- ИГРА 2: СОСТАВ ЧИСЛА (ДОМИКИ) ---
+        const NumberHouses = ({ onBack }) => {
+            const [targetNum, setTargetNum] = useState(5);
+            const [floors, setFloors] = useState([]);
+            const [selectedWindow, setSelectedWindow] = useState(null);
+            const [isSuccess, setIsSuccess] = useState(false);
+
+            const generateHouse = (num) => {
+                setIsSuccess(false);
+                setSelectedWindow(null);
+                let newFloors = [];
+                for (let i = 0; i <= num; i++) {
+                    const left = i;
+                    const right = num - i;
+                    const hideLeft = Math.random() > 0.5;
+                    newFloors.push({
+                        left: hideLeft ? null : left,
+                        right: hideLeft ? right : null,
+                        correctLeft: left,
+                        correctRight: right,
+                        isComplete: false
+                    });
+                }
+                newFloors.sort(() => Math.random() - 0.5);
+                setFloors(newFloors);
+            };
+
+            useEffect(() => { generateHouse(targetNum); }, [targetNum]);
+
+            const handleNumberClick = (num) => {
+                if (!selectedWindow || isSuccess) return;
+                const { fIndex, pos } = selectedWindow;
+                const floor = floors[fIndex];
+                
+                const isCorrect = (pos === 'left' && num === floor.correctLeft) || 
+                                  (pos === 'right' && num === floor.correctRight);
+
+                if (isCorrect) {
+                    playSound('pop');
+                    let newFloors = [...floors];
+                    newFloors[fIndex][pos] = num;
+                    newFloors[fIndex].isComplete = true;
+                    setFloors(newFloors);
+                    setSelectedWindow(null);
+
+                    if (newFloors.every(f => f.isComplete)) {
+                        setIsSuccess(true);
+                        setTimeout(() => playSound('win'), 200);
+                        setTimeout(() => {
+                            let nextNum = targetNum < 10 ? targetNum + 1 : 3;
+                            setTargetNum(nextNum);
+                        }, 3000);
+                    }
+                } else {
+                    playSound('error');
+                }
+            };
+
+            return (
+                <div className="w-full h-full relative overflow-hidden flex flex-col items-center">
+                    <FarmBackground />
+                    <BackButton onBack={onBack} />
+                    
+                    <div className="z-10 mt-16 text-3xl font-bold text-white drop-shadow-md mb-2">
+                        Засели курятник! Состав числа:
+                    </div>
+
+                    <div className="z-10 flex gap-2 mb-6">
+                        {[3,4,5,6,7,8,9,10].map(n => (
+                            <button key={n} onClick={() => { setTargetNum(n); }} 
+                                className={`w-10 h-10 rounded-full font-bold shadow-md ${targetNum === n ? 'bg-amber-500 text-white border-2 border-amber-700 scale-110' : 'bg-white/80 text-amber-700'} transition-transform`}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="z-10 flex flex-col items-center drop-shadow-xl relative mb-4 h-[50vh] overflow-y-auto pr-4 pl-4 pb-4">
+                        <div className="w-0 h-0 border-l-[120px] border-l-transparent border-r-[120px] border-r-transparent border-b-[100px] border-b-red-500 relative">
+                            <div className="absolute top-[30px] left-[-30px] w-16 h-16 bg-white rounded-full flex items-center justify-center text-4xl font-black text-red-600 border-4 border-red-700 shadow-inner">
+                                {targetNum}
+                            </div>
+                        </div>
+                        <div className="bg-amber-200 border-x-8 border-amber-700 w-[200px] flex flex-col items-center pb-4 pt-2">
+                            {floors.map((floor, fIndex) => (
+                                <div key={fIndex} className={`flex gap-4 my-2 p-2 rounded-lg transition-colors ${floor.isComplete ? 'bg-green-300/50' : ''}`}>
+                                    <div onClick={() => !floor.isComplete && floor.left === null && setSelectedWindow({fIndex, pos:'left'})}
+                                         className={`w-16 h-16 border-4 flex items-center justify-center text-3xl font-bold rounded-md cursor-pointer transition-transform
+                                         ${floor.left !== null ? 'bg-white border-amber-600' : 'bg-blue-100 border-blue-400 border-dashed hover:scale-105'}
+                                         ${selectedWindow?.fIndex === fIndex && selectedWindow?.pos === 'left' ? 'ring-4 ring-yellow-400 bg-yellow-100' : ''}`}>
+                                        {floor.left !== null ? floor.left : '?'}
+                                    </div>
+                                    <div onClick={() => !floor.isComplete && floor.right === null && setSelectedWindow({fIndex, pos:'right'})}
+                                         className={`w-16 h-16 border-4 flex items-center justify-center text-3xl font-bold rounded-md cursor-pointer transition-transform
+                                         ${floor.right !== null ? 'bg-white border-amber-600' : 'bg-blue-100 border-blue-400 border-dashed hover:scale-105'}
+                                         ${selectedWindow?.fIndex === fIndex && selectedWindow?.pos === 'right' ? 'ring-4 ring-yellow-400 bg-yellow-100' : ''}`}>
+                                        {floor.right !== null ? floor.right : '?'}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="h-4 w-[220px] bg-amber-800 rounded-b-md"></div>
+                    </div>
+
+                    {isSuccess && <div className="absolute top-1/2 z-30 happy-jump text-6xl font-bold text-yellow-300 drop-shadow-[0_4px_4px_#FF8C00]">ОТЛИЧНО!</div>}
+
+                    <div className="z-20 absolute bottom-6 w-full flex justify-center flex-wrap gap-2 px-4 max-w-lg">
+                        {[0,1,2,3,4,5,6,7,8,9,10].map(n => (
+                            <button key={n} onClick={() => handleNumberClick(n)}
+                                className="w-14 h-14 bg-white hover:bg-sky-100 text-sky-600 font-bold text-2xl rounded-lg border-b-4 border-sky-300 shadow-md active:translate-y-1 active:border-b-0 disabled:opacity-50"
+                                disabled={!selectedWindow || isSuccess}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- ИГРА 3: ОЧЕРЕДНОСТЬ (ДОРОЖКА ИЗ ЯИЦ) ---
+        const NumberSequence = ({ onBack }) => {
+            const [mode, setMode] = useState(10);
+            const [sequence, setSequence] = useState([]);
+            const [selectedGap, setSelectedGap] = useState(null);
+            const [isSuccess, setIsSuccess] = useState(false);
+
+            const generateSequence = (max) => {
+                setIsSuccess(false);
+                setSelectedGap(null);
+                let start = max === 10 ? 1 : Math.floor(Math.random() * 5) + 5;
+                if (max === 20) start = 1;
+                
+                let seq = [];
+                for(let i=1; i<=max; i++) {
+                    let hide = Math.random() < 0.35 && i !== 1 && i !== max; 
+                    seq.push({ num: i, hidden: hide, solved: false });
+                }
+                setSequence(seq);
+            };
+
+            useEffect(() => { generateSequence(mode); }, [mode]);
+
+            const handleAnswer = (n) => {
+                if(selectedGap === null || isSuccess) return;
+                if(sequence[selectedGap].num === n) {
+                    playSound('pop');
+                    let newSeq = [...sequence];
+                    newSeq[selectedGap].solved = true;
+                    setSequence(newSeq);
+                    setSelectedGap(null);
+                    
+                    if(newSeq.every(s => !s.hidden || s.solved)) {
+                        setIsSuccess(true);
+                        playSound('win');
+                        setTimeout(() => generateSequence(mode), 3000);
+                    }
+                } else {
+                    playSound('error');
+                }
+            };
+
+            return (
+                <div className="w-full h-full relative overflow-hidden flex flex-col items-center">
+                    <FarmBackground />
+                    <BackButton onBack={onBack} />
+                    
+                    <div className="z-10 mt-16 flex gap-4">
+                        <button onClick={()=>setMode(10)} className={`px-6 py-2 rounded-full font-bold text-xl shadow-md ${mode===10 ? 'bg-green-500 text-white':'bg-white text-green-600'}`}>До 10</button>
+                        <button onClick={()=>setMode(20)} className={`px-6 py-2 rounded-full font-bold text-xl shadow-md ${mode===20 ? 'bg-green-500 text-white':'bg-white text-green-600'}`}>До 20</button>
+                    </div>
+                    
+                    <h2 className="z-10 text-2xl font-bold text-white mt-4 drop-shadow-md text-center px-4">
+                        Собери дорожку из яиц для курочки!
+                    </h2>
+
+                    <div className="z-10 flex-1 w-full max-w-4xl flex flex-wrap justify-center content-center gap-4 p-8 overflow-y-auto">
+                        {sequence.map((item, idx) => (
+                            <div key={idx} 
+                                onClick={() => item.hidden && !item.solved && setSelectedGap(idx)}
+                                className={`relative w-16 h-20 rounded-[50%] flex items-center justify-center font-bold text-3xl cursor-pointer transition-transform
+                                ${!item.hidden || item.solved ? 'bg-[#FFFDD0] border-4 border-amber-200 shadow-[inset_-4px_-4px_8px_rgba(0,0,0,0.1)] text-amber-800' : 'bg-white/50 border-4 border-dashed border-white text-transparent hover:scale-110'}
+                                ${selectedGap === idx ? 'ring-4 ring-yellow-400 bg-yellow-100/80 scale-110' : ''}`}>
+                                
+                                {(!item.hidden || item.solved) && item.num}
+                                {item.hidden && !item.solved && <span className="text-white opacity-50">?</span>}
+                                
+                                {idx === sequence.length - 1 && <div className="absolute -top-10 -right-4 text-5xl">🐔</div>}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="z-20 absolute bottom-4 w-full flex justify-center flex-wrap gap-2 px-2 max-w-2xl bg-white/40 p-4 backdrop-blur-sm rounded-t-3xl">
+                        {Array.from({length: mode}, (_, i) => i + 1).map(n => (
+                            <button key={n} onClick={() => handleAnswer(n)}
+                                className="w-12 h-12 bg-white text-sky-600 font-bold text-xl rounded-full shadow-md active:translate-y-1 disabled:opacity-50"
+                                disabled={selectedGap === null || isSuccess}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+
+                    {isSuccess && <div className="absolute top-1/2 z-30 happy-jump text-6xl font-bold text-yellow-300 drop-shadow-[0_4px_4px_#FF8C00]">УМНИЦА!</div>}
+                </div>
+            );
+        };
+
+        // --- ИГРА 4: МАТЕМАТИКА (СЛОЖЕНИЕ/ВЫЧИТАНИЕ) ---
+        const MathPractice = ({ onBack }) => {
+            const [op, setOp] = useState('+');
+            const [eq, setEq] = useState({a:1, b:1, ans:2});
+            const [bird, setBird] = useState(BIRDS[2]);
+            const [isSuccess, setIsSuccess] = useState(false);
+
+            const generateEq = () => {
+                setIsSuccess(false);
+                setBird(BIRDS[Math.floor(Math.random() * BIRDS.length)]);
+                let a, b, ans;
+                if (op === '+') {
+                    ans = Math.floor(Math.random() * 9) + 2;
+                    a = Math.floor(Math.random() * (ans - 1)) + 1;
+                    b = ans - a;
+                } else {
+                    a = Math.floor(Math.random() * 9) + 2;
+                    b = Math.floor(Math.random() * (a - 1)) + 1;
+                    ans = a - b;
+                }
+                setEq({a, b, ans});
+            };
+
+            useEffect(() => { generateEq(); }, [op]);
+
+            const handleAns = (n) => {
+                if (isSuccess) return;
+                if (n === eq.ans) {
+                    playSound('pop');
+                    setIsSuccess(true);
+                    setTimeout(() => playSound('win'), 200);
+                    setTimeout(generateEq, 2500);
+                } else {
+                    playSound('error');
+                }
+            };
+
+            const renderBirds = (count) => (
+                <div className="flex flex-wrap justify-center gap-1 w-32">
+                    {Array.from({length: count}).map((_, i) => <span key={i} className={`text-4xl ${isSuccess?'happy-jump':''}`} style={{animationDelay: `${i*0.1}s`}}>{bird.emoji}</span>)}
+                </div>
+            );
+
+            return (
+                <div className="w-full h-full relative overflow-hidden flex flex-col items-center">
+                    <FarmBackground />
+                    <BackButton onBack={onBack} />
+
+                    <div className="z-10 mt-16 flex gap-4">
+                        <button onClick={()=>setOp('+')} className={`w-16 h-16 text-4xl rounded-full font-black shadow-md ${op==='+' ? 'bg-orange-500 text-white':'bg-white text-orange-500'}`}>+</button>
+                        <button onClick={()=>setOp('-')} className={`w-16 h-16 text-4xl rounded-full font-black shadow-md ${op==='-' ? 'bg-blue-500 text-white':'bg-white text-blue-500'}`}>-</button>
+                    </div>
+
+                    <div className="z-10 mt-12 bg-white/80 p-8 rounded-3xl shadow-xl backdrop-blur-sm flex flex-col items-center gap-6">
+                        <div className="flex items-center gap-6 text-6xl font-black text-slate-700">
+                            <div className="flex flex-col items-center">
+                                {eq.a}
+                                <div className="mt-2">{renderBirds(eq.a)}</div>
+                            </div>
+                            <div className="text-orange-500">{op}</div>
+                            <div className="flex flex-col items-center">
+                                {eq.b}
+                                <div className="mt-2">{renderBirds(eq.b)}</div>
+                            </div>
+                            <div className="text-orange-500">=</div>
+                            <div className="w-24 h-24 border-4 border-dashed border-orange-400 rounded-xl flex items-center justify-center bg-orange-50 text-orange-600">
+                                {isSuccess ? eq.ans : '?'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {isSuccess && <div className="absolute top-[60%] z-30 happy-jump text-6xl font-bold text-yellow-300 drop-shadow-[0_4px_4px_#FF8C00]">ПРАВИЛЬНО!</div>}
+
+                    <div className="z-20 absolute bottom-8 w-full flex justify-center flex-wrap gap-3 px-4">
+                        {[1,2,3,4,5,6,7,8,9,10].map(n => (
+                            <button key={n} onClick={() => handleAns(n)}
+                                className="w-16 h-16 bg-white text-sky-600 font-black text-3xl rounded-xl border-b-4 border-sky-300 shadow-md active:translate-y-1 active:border-b-0 disabled:opacity-50"
+                                disabled={isSuccess}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- РАЗДЕЛ РАСПЕЧАТКИ (ЧБ Листы) ---
+        const PrintWorksheets = ({ onBack }) => {
+            // Состояние для выбранных домиков (по умолчанию 5, 7, 10)
+            const [selectedHouses, setSelectedHouses] = useState([5, 7, 10]);
+
+            const handlePrint = () => {
+                if (selectedHouses.length === 0) {
+                    alert("Пожалуйста, выберите хотя бы один домик для печати.");
+                    return;
+                }
+                window.print();
+            };
+
+            const toggleHouse = (num) => {
+                setSelectedHouses(prev => 
+                    prev.includes(num) 
+                        ? prev.filter(n => n !== num) 
+                        : [...prev, num].sort((a, b) => a - b)
+                );
+            };
+
+            return (
+                <div className="w-full h-full relative overflow-auto bg-gray-100 print:bg-white print:overflow-visible p-8 print:p-0">
+                    <BackButton onBack={onBack} />
+                    
+                    <div className="no-print text-center mb-8 mt-12 bg-white p-6 rounded-2xl shadow-md max-w-[800px] mx-auto border-2 border-purple-200">
+                        <h2 className="text-3xl font-bold text-gray-800 mb-4">Настройки печати</h2>
+                        
+                        <div className="mb-6">
+                            <p className="text-lg font-bold text-gray-700 mb-2">Выберите домики (состав числа), которые хотите распечатать:</p>
+                            <div className="flex flex-wrap gap-3 justify-center">
+                                {[3, 4, 5, 6, 7, 8, 9, 10].map(num => (
+                                    <button 
+                                        key={num} 
+                                        onClick={() => toggleHouse(num)}
+                                        className={`w-14 h-14 rounded-full text-2xl font-bold border-4 transition-all ${
+                                            selectedHouses.includes(num) 
+                                            ? 'bg-purple-500 text-white border-purple-700 scale-110 shadow-md' 
+                                            : 'bg-gray-100 text-gray-400 border-gray-300 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        {num}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <button onClick={handlePrint} className="bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 px-8 rounded-full shadow-lg text-xl flex items-center gap-2 mx-auto transition-transform active:scale-95">
+                            🖨️ Распечатать задания
+                        </button>
+                        <p className="text-gray-500 mt-3 text-sm">В настройках принтера уберите галочку "Фон" (Background graphics), чтобы сэкономить краску.</p>
+                    </div>
+
+                    {/* --- СТРАНИЦА 1 ДЛЯ ПЕЧАТИ: ДОМИКИ --- */}
+                    {selectedHouses.length > 0 && (
+                        <div className="print-page bg-white p-8 max-w-[800px] mx-auto mb-8 shadow-lg print:shadow-none">
+                            <h1 className="text-3xl font-bold text-center mb-8 print-only text-black">Засели домики! (Состав числа)</h1>
+                            <div className="flex flex-wrap justify-around gap-8">
+                                {/* Генерация выбранных домиков */}
+                                {selectedHouses.map(num => (
+                                    <div key={num} className="flex flex-col items-center w-48 mb-8 break-inside-avoid">
+                                        {/* Крыша */}
+                                        <div className="relative w-[160px] h-[70px]">
+                                            <svg width="160" height="70" viewBox="0 0 160 70" className="absolute inset-0">
+                                                <polygon points="1,70 80,1 159,70" fill="white" stroke="black" strokeWidth="2"/>
+                                            </svg>
+                                            <div className="absolute top-[20px] left-[60px] w-10 h-10 bg-white rounded-full flex items-center justify-center text-2xl font-bold border-2 border-solid border-black z-10">
+                                                {num}
+                                            </div>
+                                        </div>
+                                        {/* Этажи */}
+                                        <div className="w-[160px] flex flex-col items-center pb-2 pt-2 border-x-2 border-b-2 border-solid border-black bg-white">
+                                            {Array.from({length: num}).map((_, i) => (
+                                                <div key={i} className="flex gap-2 my-1">
+                                                    <div className="w-14 h-14 border-2 border-solid border-black flex items-center justify-center text-xl font-bold bg-white">
+                                                        {Math.random() > 0.5 ? i + 1 : ''}
+                                                    </div>
+                                                    <div className="w-14 h-14 border-2 border-solid border-black flex items-center justify-center text-xl font-bold bg-white"></div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* --- СТРАНИЦА 2 ДЛЯ ПЕЧАТИ: ЗМЕЙКИ --- */}
+                    <div className="print-page bg-white p-8 max-w-[800px] mx-auto shadow-lg print:shadow-none">
+                        <h1 className="text-3xl font-bold text-center mb-8 print-only text-black">Впиши пропущенные числа на дорожке</h1>
+                        
+                        <div className="mb-12">
+                            <h2 className="text-xl font-bold mb-4">Счет до 10:</h2>
+                            <div className="flex flex-wrap gap-2 justify-center">
+                                {[1,null,3,4,null,6,null,8,9,10].map((n, i) => (
+                                    <div key={i} className="flex items-center">
+                                        <div className="w-14 h-14 rounded-full border-2 border-solid border-black flex items-center justify-center text-2xl font-bold bg-white">
+                                            {n}
+                                        </div>
+                                        {i < 9 && <div className="w-4 h-0.5 bg-black"></div>}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <h2 className="text-xl font-bold mb-4">Счет до 20:</h2>
+                            <div className="flex flex-wrap gap-2 justify-center">
+                                {[1,2,null,4,5,null,7,8,null,10,11,null,13,14,15,null,17,null,19,20].map((n, i) => (
+                                    <div key={i} className="w-14 h-14 rounded-full border-2 border-solid border-black flex items-center justify-center text-xl font-bold mb-2 bg-white">
+                                        {n}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        
+                        <div className="mt-12">
+                            <h2 className="text-xl font-bold mb-4">Реши примеры:</h2>
+                            <div className="grid grid-cols-2 gap-8 text-2xl">
+                                <div>2 + 3 = ___</div>
+                                <div>5 - 1 = ___</div>
+                                <div>4 + 4 = ___</div>
+                                <div>7 - 3 = ___</div>
+                                <div>6 + 2 = ___</div>
+                                <div>10 - 4 = ___</div>
+                                <div>8 + 1 = ___</div>
+                                <div>9 - 5 = ___</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            );
+        };
+
+        // --- ГЛАВНОЕ МЕНЮ ---
+        const App = () => {
+            const [view, setView] = useState('menu');
+
+            const initAudio = () => {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            };
+
+            const goTo = (v) => {
+                initAudio();
+                setView(v);
+            };
+
+            if (view === 'counting') return <CountingGame onBack={() => setView('menu')} />;
+            if (view === 'houses') return <NumberHouses onBack={() => setView('menu')} />;
+            if (view === 'sequence') return <NumberSequence onBack={() => setView('menu')} />;
+            if (view === 'math') return <MathPractice onBack={() => setView('menu')} />;
+            if (view === 'print') return <PrintWorksheets onBack={() => setView('menu')} />;
+
+            // Экран меню
+            return (
+                <div className="w-full h-screen relative overflow-hidden bg-gradient-to-b from-sky-300 to-green-300 flex flex-col items-center justify-center p-4">
+                    <div className="sun"></div>
+                    
+                    <h1 className="text-6xl text-center font-bold text-white drop-shadow-lg mb-2 z-10" style={{ textShadow: '2px 4px 0px #4CAF50, 0px -2px 0px #4CAF50, -2px 0px 0px #4CAF50, 2px 0px 0px #4CAF50' }}>
+                        Птичий двор 🐔🦆
+                    </h1>
+                    <p className="text-2xl text-white font-bold drop-shadow-md mb-8 z-10">Веселая математика для малышей</p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 z-10 w-full max-w-3xl">
+                        {/* Кнопка 1 */}
+                        <button onClick={() => goTo('counting')} className="bg-yellow-400 hover:bg-yellow-300 text-yellow-900 font-bold text-2xl py-6 rounded-3xl border-4 border-yellow-500 shadow-[0_8px_0_rgb(202,138,4)] transition-transform active:translate-y-2 active:shadow-none flex flex-col items-center gap-2">
+                            <span className="text-5xl">🐥</span> Учимся считать
+                        </button>
+                        
+                        {/* Кнопка 2 */}
+                        <button onClick={() => goTo('houses')} className="bg-orange-400 hover:bg-orange-300 text-orange-900 font-bold text-2xl py-6 rounded-3xl border-4 border-orange-500 shadow-[0_8px_0_rgb(194,65,12)] transition-transform active:translate-y-2 active:shadow-none flex flex-col items-center gap-2">
+                            <span className="text-5xl">🏠</span> Состав числа
+                        </button>
+
+                        {/* Кнопка 3 */}
+                        <button onClick={() => goTo('sequence')} className="bg-emerald-400 hover:bg-emerald-300 text-emerald-900 font-bold text-2xl py-6 rounded-3xl border-4 border-emerald-500 shadow-[0_8px_0_rgb(4,120,87)] transition-transform active:translate-y-2 active:shadow-none flex flex-col items-center gap-2">
+                            <span className="text-5xl">🥚</span> Дорожка из яиц
+                        </button>
+
+                        {/* Кнопка 4 */}
+                        <button onClick={() => goTo('math')} className="bg-sky-400 hover:bg-sky-300 text-sky-900 font-bold text-2xl py-6 rounded-3xl border-4 border-sky-500 shadow-[0_8px_0_rgb(3,105,161)] transition-transform active:translate-y-2 active:shadow-none flex flex-col items-center gap-2">
+                            <span className="text-5xl">➕➖</span> Птичья математика
+                        </button>
+                    </div>
+
+                    {/* Кнопка печати вынесена отдельно */}
+                    <button onClick={() => goTo('print')} className="mt-8 z-10 bg-purple-500 hover:bg-purple-400 text-white font-bold text-xl py-4 px-12 rounded-full border-4 border-purple-600 shadow-[0_6px_0_rgb(126,34,206)] transition-transform active:translate-y-2 active:shadow-none flex items-center gap-3">
+                        <span className="text-3xl">🖨️</span> Распечатать задания
+                    </button>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
