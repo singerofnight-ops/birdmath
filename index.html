@@ -3,673 +3,765 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Морская Азбука</title>
+    <title>Птичий двор: Учим цифры!</title>
+    
     <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+
     <style>
-        /* Анимации для игры */
-        @keyframes bounce-slow {
-            0%, 100% { transform: translateY(-5%); }
-            50% { transform: translateY(5%); }
+        html, body, #root {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            background-color: white;
         }
-        .animate-bounce-slow {
-            animation: bounce-slow 3s ease-in-out infinite;
-        }
-        @keyframes drop-to-center {
-            0% { transform: translate(-50%, -300%); opacity: 0; }
-            50% { opacity: 1; }
-            100% { transform: translate(-50%, -50%); opacity: 1; }
-        }
-        .animate-drop-center {
-            animation: drop-to-center 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-        }
-        @keyframes pop-anim {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.5); opacity: 0.5; }
-            100% { transform: scale(2); opacity: 0; }
-        }
-        .animate-pop {
-            animation: pop-anim 0.3s ease-out forwards;
-        }
-        .tab-btn.active {
-            background-color: #facc15; /* yellow-400 */
-            color: #1e3a8a; /* blue-900 */
-            box-shadow: 0 0 15px rgba(250, 204, 21, 0.5);
-            transform: scale(1.05);
-        }
+        
         body {
+            font-family: 'Balsamiq Sans', cursive;
+            overflow: hidden; /* Для экрана прячем скролл */
             user-select: none;
-            -webkit-user-select: none;
         }
 
-        /* --- СТИЛИ ДЛЯ ПЕЧАТИ --- */
+        /* Анимации */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .cloud-float { animation: float 3s ease-in-out infinite; }
+
+        @keyframes happyJump {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-20px) scale(1.1); }
+        }
+        .happy-jump { animation: happyJump 0.5s ease-in-out; }
+
+        .sun {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            width: 150px;
+            height: 150px;
+            background: #FFD700;
+            border-radius: 50%;
+            box-shadow: 0 0 50px #FF8C00;
+            animation: pulse 4s infinite alternate;
+            z-index: 0;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 30px #FF8C00; }
+            100% { transform: scale(1.05); box-shadow: 0 0 60px #FF8C00; }
+        }
+
+        .cloud-hidden {
+            opacity: 0;
+            transform: scale(0.5) translateY(50px) !important;
+            pointer-events: none;
+        }
+
+        /* --- Стили для печати --- */
         @media print {
-            body, html, main { 
-                background: white !important; 
-                height: auto !important; 
-                min-height: auto !important; 
-                overflow: visible !important; 
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body { 
+                overflow: auto; 
+                background: white !important;
+            }
+            .no-print { 
+                display: none !important; 
+            }
+            .print-only { 
                 display: block !important; 
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
             }
-            .no-print { display: none !important; }
-            /* Скрываем навигацию и уровни игры при печати */
-            #nav-bar, #bg-decor, #level-1, #level-2, #level-3, #level-4 { display: none !important; }
-            
-            /* Показываем только печатный лист */
-            #level-5 { display: block !important; overflow: visible !important; }
-            #l5-settings-menu { display: none !important; }
-            
-            #l5-worksheet { 
-                display: flex !important;
-                box-shadow: none !important; 
-                margin: 0 !important; 
-                padding: 1cm !important;
-                width: 100% !important;
-                max-width: none !important;
-                height: auto !important;
-            }
-            @page { 
-                margin: 0.5cm; 
-                size: A4 portrait; 
+            .print-page {
+                page-break-after: always;
+                padding: 20px;
             }
         }
         
-        /* Класс для разброса жемчужин на печатном листе */
-        .pearl-scatter {
-            transform: rotate(calc(var(--rot) * 1deg)) translateY(calc(var(--dy) * 1px));
-        }
+        .print-only { display: none; }
     </style>
 </head>
-<body class="bg-gradient-to-b from-cyan-400 via-blue-500 to-blue-900 font-sans overflow-hidden flex flex-col text-gray-800 h-screen w-full">
+<body>
+    <div id="root"></div>
 
-    <!-- Декоративный фон -->
-    <div id="bg-decor" class="absolute inset-0 pointer-events-none opacity-20 z-0">
-        <div class="absolute top-[10%] left-[5%] text-4xl md:text-6xl animate-pulse">🫧</div>
-        <div class="absolute top-[30%] right-[10%] text-3xl md:text-4xl animate-bounce">🫧</div>
-        <div class="absolute bottom-[20%] left-[15%] text-6xl md:text-8xl text-white/10">🌿</div>
-        <div class="absolute bottom-[10%] right-[20%] text-5xl md:text-6xl text-white/10">🌿</div>
-    </div>
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
 
-    <!-- Навигация -->
-    <nav id="nav-bar" class="relative z-50 bg-blue-900/50 backdrop-blur-md p-2 md:p-3 shadow-lg flex justify-center gap-1 md:gap-2 flex-wrap">
-        <button onclick="switchTab(1)" id="tab-1" class="tab-btn active flex items-center gap-1 md:gap-2 px-3 md:px-4 py-2 rounded-full font-bold transition-all duration-300 text-xs md:text-base bg-blue-800/50 text-blue-100 hover:bg-blue-700">
-            <span class="text-sm md:text-xl">🫧</span> <span class="hidden sm:inline">Пузырьки</span>
-        </button>
-        <button onclick="switchTab(2)" id="tab-2" class="tab-btn flex items-center gap-1 md:gap-2 px-3 md:px-4 py-2 rounded-full font-bold transition-all duration-300 text-xs md:text-base bg-blue-800/50 text-blue-100 hover:bg-blue-700">
-            <span class="text-sm md:text-xl">🦈</span> <span class="hidden sm:inline">Акула</span>
-        </button>
-        <button onclick="switchTab(3)" id="tab-3" class="tab-btn flex items-center gap-1 md:gap-2 px-3 md:px-4 py-2 rounded-full font-bold transition-all duration-300 text-xs md:text-base bg-blue-800/50 text-blue-100 hover:bg-blue-700">
-            <span class="text-sm md:text-xl">🐠</span> <span class="hidden sm:inline">Аквариумы</span>
-        </button>
-        <button onclick="switchTab(4)" id="tab-4" class="tab-btn flex items-center gap-1 md:gap-2 px-3 md:px-4 py-2 rounded-full font-bold transition-all duration-300 text-xs md:text-base bg-blue-800/50 text-blue-100 hover:bg-blue-700">
-            <span class="text-sm md:text-xl">🦪</span> <span class="hidden sm:inline">Жемчужины</span>
-        </button>
-        <button onclick="switchTab(5)" id="tab-5" class="tab-btn flex items-center gap-1 md:gap-2 px-3 md:px-4 py-2 rounded-full font-bold transition-all duration-300 text-xs md:text-base bg-purple-800/50 text-purple-100 hover:bg-purple-700 border border-purple-400">
-            <span class="text-sm md:text-xl">🖨️</span> <span class="hidden sm:inline">Печать</span>
-        </button>
-    </nav>
-
-    <!-- Игровые экраны -->
-    <main class="flex-1 flex flex-col relative z-10 w-full max-w-5xl mx-auto overflow-hidden">
-        
-        <!-- УРОВЕНЬ 1: Пузырьки -->
-        <div id="level-1" class="flex-1 flex-col items-center justify-center p-4 w-full">
-            <h2 class="text-3xl font-bold text-white mb-8 drop-shadow-md text-center">Лопни пузырьки со словами!</h2>
-            <div id="bubble-container" onclick="popBubble()" class="relative flex items-center justify-center w-56 h-56 md:w-64 md:h-64 rounded-full cursor-pointer transition-transform duration-300 bg-blue-300/30 border-4 border-white/60 backdrop-blur-sm shadow-[inset_0_0_30px_rgba(255,255,255,0.8)] hover:scale-105 active:scale-95 animate-bounce-slow">
-                <div class="absolute top-4 left-8 w-12 h-6 bg-white/60 rounded-full rotate-[-30deg]"></div>
-                <div class="absolute bottom-6 right-8 w-6 h-4 bg-white/40 rounded-full rotate-[-30deg]"></div>
-                <span id="bubble-text" class="text-4xl md:text-5xl font-black text-white drop-shadow-[0_4px_4px_rgba(0,0,0,0.4)] tracking-widest">СЛОВО</span>
-            </div>
-            <p id="bubble-counter" class="text-white/80 mt-12 text-xl bg-black/20 px-4 py-2 rounded-full">Прочитано: 0</p>
-        </div>
-
-        <!-- УРОВЕНЬ 2: Акула -->
-        <div id="level-2" class="hidden flex-1 flex-col items-center justify-center pt-10 px-4 w-full">
-            <h2 class="text-2xl md:text-3xl font-bold text-white mb-6 text-center drop-shadow-md">Акула съела гласную! Верни её на место.</h2>
-            <div class="flex flex-col items-center mb-10">
-                <div id="shark-emoji" class="text-7xl md:text-8xl transition-all duration-500 animate-pulse">🦈</div>
-                <div id="l2-word-container" class="flex gap-2 mt-4 transition-all duration-500">
-                    <div id="l2-c1" class="w-16 h-20 md:w-20 md:h-24 bg-white rounded-xl shadow-lg flex items-center justify-center text-4xl md:text-5xl font-black text-blue-900 border-b-4 border-blue-200"></div>
-                    <div id="l2-vowel-slot" onclick="placeL2Vowel()" class="w-16 h-20 md:w-20 md:h-24 rounded-xl shadow-inner flex items-center justify-center text-4xl md:text-5xl font-black cursor-pointer border-4 border-dashed bg-blue-100/50 border-blue-300 text-red-500 hover:bg-blue-200/50">?</div>
-                    <div id="l2-c2" class="w-16 h-20 md:w-20 md:h-24 bg-white rounded-xl shadow-lg flex items-center justify-center text-4xl md:text-5xl font-black text-blue-900 border-b-4 border-blue-200"></div>
-                </div>
-            </div>
-            <div id="l2-options" class="flex flex-wrap justify-center gap-4 transition-opacity duration-300"></div>
-        </div>
-
-        <!-- УРОВЕНЬ 3: Аквариумы -->
-        <div id="level-3" class="hidden flex-1 flex-col items-center justify-between py-6 overflow-y-auto w-full">
-            <h2 class="text-2xl font-bold text-white mb-2 text-center drop-shadow-md">Посади рыбку в её аквариум!</h2>
-            <p class="text-white/80 mb-6 text-sm bg-black/20 px-4 py-1 rounded-full text-center">Нажми на рыбку, затем на правильный аквариум.</p>
-            <div id="l3-aquariums" class="flex justify-center gap-4 w-full px-4 flex-wrap"></div>
-            <div id="l3-fishes" class="flex justify-center flex-wrap gap-4 md:gap-6 mt-10 min-h-[100px] px-4 pb-10"></div>
-        </div>
-
-        <!-- УРОВЕНЬ 4: ЖЕМЧУЖИНЫ (Интерактив) -->
-        <div id="level-4" class="hidden flex-1 flex-col relative w-full">
-            <!-- Настройки (меню) -->
-            <div id="l4-settings-menu" class="absolute inset-0 flex-col items-center justify-center p-2 md:p-4 z-50">
-                <div class="bg-white/90 backdrop-blur-md p-4 md:p-6 rounded-3xl shadow-2xl max-w-lg w-full text-blue-900 max-h-[95vh] overflow-y-auto">
-                    <h2 class="text-2xl md:text-3xl font-black text-center mb-4 text-blue-600">Ловец Жемчуга</h2>
-                    
-                    <div class="mb-4">
-                        <h3 class="font-bold mb-2">Гласные:</h3>
-                        <div id="l4-vowel-toggles" class="flex flex-wrap gap-1 md:gap-2"></div>
-                    </div>
-                    
-                    <div class="mb-4">
-                        <h3 class="font-bold mb-2">Согласные:</h3>
-                        <div id="l4-consonant-toggles" class="flex flex-wrap gap-1 md:gap-2"></div>
-                    </div>
-
-                    <div class="mb-6">
-                        <h3 class="font-bold mb-2 text-sm text-gray-600">Типы слогов (можно выбрать несколько):</h3>
-                        <div class="flex flex-col gap-2">
-                            <button id="l4-type-direct" onclick="toggleL4Type('direct')" class="py-2 px-4 rounded-xl font-bold transition-colors border-2">Прямые (МА, РО)</button>
-                            <button id="l4-type-inverse" onclick="toggleL4Type('inverse')" class="py-2 px-4 rounded-xl font-bold transition-colors border-2">Обратные (АМ, ОР)</button>
-                            <button id="l4-type-cluster" onclick="toggleL4Type('cluster')" class="py-2 px-4 rounded-xl font-bold transition-colors border-2">Со стечением (СЛА, ПРО)</button>
-                        </div>
-                    </div>
-
-                    <button onclick="startL4Game()" class="w-full py-3 bg-yellow-400 hover:bg-yellow-300 text-yellow-900 font-black text-xl rounded-2xl shadow-lg transition-transform active:scale-95">Играть! 🦪</button>
-                </div>
-            </div>
-
-            <!-- Игровая зона -->
-            <div id="l4-game-area" class="hidden absolute inset-0 flex-col" onclick="selectL4Pearl(null)">
-                <div class="absolute top-4 left-4 z-50 flex gap-2 md:gap-4">
-                    <button onclick="showL4Settings()" class="bg-black/30 hover:bg-black/50 text-white px-4 py-2 rounded-full backdrop-blur-sm font-bold text-sm transition-colors">⚙️ Назад</button>
-                    <div id="l4-score-display" class="bg-yellow-400 text-yellow-900 px-4 py-2 rounded-full font-black shadow-lg text-sm">Счет: 0</div>
-                </div>
-                
-                <div id="l4-instruction" class="absolute top-16 md:top-20 w-full text-center text-white/90 z-0 px-4 drop-shadow-md text-base md:text-xl font-bold pointer-events-none transition-all duration-300">
-                    Нажми на жемчужину!
-                </div>
-                
-                <div id="l4-pearl-container" class="absolute inset-0 pointer-events-none"></div>
-                <div id="l4-shells-container" class="absolute bottom-0 w-full flex justify-center items-end gap-1 sm:gap-4 md:gap-6 pb-2 md:pb-6 px-2 bg-gradient-to-t from-yellow-900/60 to-transparent pt-24"></div>
-            </div>
-        </div>
-
-        <!-- УРОВЕНЬ 5: ГЕНЕРАТОР ПЕЧАТИ -->
-        <div id="level-5" class="hidden flex-1 flex-col relative overflow-y-auto bg-gray-200 w-full">
-            <div id="l5-settings-menu" class="no-print w-full max-w-4xl mx-auto mt-6 bg-white p-6 md:p-8 rounded-2xl shadow-xl border-t-8 border-purple-500 mb-10">
-                <h1 class="text-2xl md:text-3xl font-black mb-2 text-purple-800">Распечатка: Жемчужины</h1>
-                <p class="text-gray-600 mb-6">Настройте слоги и нажмите «Распечатать», чтобы получить черно-белый лист А4.</p>
-                
-                <div class="grid md:grid-cols-2 gap-6 mb-6">
-                    <div>
-                        <h3 class="font-bold mb-3 text-lg">Гласные на ракушках:</h3>
-                        <div id="l5-vowel-toggles" class="flex flex-wrap gap-2"></div>
-                    </div>
-                    <div>
-                        <h3 class="font-bold mb-3 text-lg">Согласные:</h3>
-                        <div id="l5-consonant-toggles" class="flex flex-wrap gap-2"></div>
-                    </div>
-                </div>
-
-                <div class="mb-8">
-                    <h3 class="font-bold mb-3 text-lg">Типы слогов (можно несколько):</h3>
-                    <div class="flex flex-wrap gap-3">
-                        <button id="l5-type-direct" onclick="toggleL5Type('direct')" class="flex-1 py-2 rounded-xl font-bold border-2 transition-colors min-w-[140px]">Прямые (МА)</button>
-                        <button id="l5-type-inverse" onclick="toggleL5Type('inverse')" class="flex-1 py-2 rounded-xl font-bold border-2 transition-colors min-w-[140px]">Обратные (АМ)</button>
-                        <button id="l5-type-cluster" onclick="toggleL5Type('cluster')" class="flex-1 py-2 rounded-xl font-bold border-2 transition-colors min-w-[140px]">Стечение (СЛА)</button>
-                    </div>
-                </div>
-
-                <div class="flex gap-4 flex-wrap">
-                    <button onclick="generateL5Worksheet()" class="flex-1 min-w-[200px] py-4 bg-purple-100 hover:bg-purple-200 text-purple-800 border-2 border-purple-300 font-black text-xl rounded-xl transition-all active:scale-95">
-                        🔄 Обновить лист
-                    </button>
-                    <button onclick="window.print()" class="flex-1 min-w-[200px] py-4 bg-yellow-400 hover:bg-yellow-300 text-yellow-900 border-2 border-yellow-500 font-black text-xl rounded-xl shadow-md transition-all active:scale-95">
-                        🖨️ Распечатать А4
-                    </button>
-                </div>
-            </div>
-
-            <!-- ЛИСТ ДЛЯ ПЕЧАТИ -->
-            <div id="l5-worksheet" class="hidden print-area max-w-[210mm] min-h-[297mm] bg-white mx-auto shadow-2xl p-8 flex-col box-border mb-10 text-black">
-                <div class="text-center mb-8">
-                    <h2 class="text-4xl font-black uppercase tracking-widest mb-4 text-black">Жемчужины</h2>
-                    <p class="text-xl font-bold border-2 border-black inline-block px-6 py-2 rounded-2xl border-dashed">
-                        Прочитай слог и раскрась жемчужину в цвет правильной ракушки!
-                    </p>
-                </div>
-
-                <!-- Ракушки (теперь сверху) -->
-                <div class="relative pb-8 mb-8 border-b-4 border-dashed border-gray-400">
-                    <div id="l5-shells-area" class="flex justify-center items-end gap-2 sm:gap-6 flex-wrap"></div>
-                </div>
-
-                <!-- Жемчужины (теперь снизу) -->
-                <div id="l5-pearls-area" class="flex-1 flex flex-wrap justify-center content-start gap-x-8 gap-y-12 px-4 mb-4"></div>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- ИГРОВАЯ ЛОГИКА -->
-    <script>
-        // БЕЗОПАСНАЯ ФУНКЦИЯ ПЕРЕКЛЮЧЕНИЯ ЭКРАНОВ
-        function setDisplay(id, displayType) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.classList.remove('hidden', 'flex');
-            if (displayType === 'hidden') {
-                el.classList.add('hidden');
-            } else {
-                el.classList.add('flex');
-            }
-        }
-
-        // --- ЗВУКОВОЙ ДВИЖОК ---
-        const playSound = (type) => {
-            try {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContext) return;
-                const ctx = new AudioContext();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.connect(gain); gain.connect(ctx.destination);
-                const now = ctx.currentTime;
-                
-                if (type === 'pop') {
-                    osc.type = 'sine'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
-                    gain.gain.setValueAtTime(1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-                    osc.start(now); osc.stop(now + 0.1);
-                } else if (type === 'success') {
-                    osc.type = 'triangle'; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(554.37, now + 0.1); osc.frequency.setValueAtTime(659.25, now + 0.2);
-                    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.5, now + 0.05); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-                    osc.start(now); osc.stop(now + 0.4);
-                } else if (type === 'error') {
-                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(100, now + 0.2);
-                    gain.gain.setValueAtTime(0.5, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-                    osc.start(now); osc.stop(now + 0.2);
-                } else if (type === 'splash') {
-                    osc.type = 'square'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
-                    gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                    osc.start(now); osc.stop(now + 0.3);
-                }
-            } catch (e) {}
-        };
-
-        // --- ДАННЫЕ И СЛОВАРИ ---
-        const ALL_VOWELS = ['А', 'О', 'У', 'И', 'Е', 'Э', 'Ы', 'Я', 'Ю', 'Ё'];
-        const CONSONANTS = ['Б', 'В', 'Г', 'Д', 'Ж', 'З', 'К', 'Л', 'М', 'Н', 'П', 'Р', 'С', 'Т', 'Ф', 'Х', 'Ц', 'Ч', 'Ш', 'Щ'];
-        const CLUSTERS = ['СТ', 'КЛ', 'ПР', 'СЛ', 'БР', 'ВЛ', 'ГР', 'ДР', 'ЗЛ', 'КР', 'ПЛ', 'СМ', 'СН', 'СП', 'ТР', 'ШК', 'ГЛ', 'КВ', 'СВ', 'ТВ', 'ЗН', 'ДВ', 'МН', 'ПН'];
-        const SHELL_COLORS = ['#FF9999', '#99CCFF', '#99FF99', '#FFFF99', '#E699FF', '#FFCC99', '#99FFE6', '#FF99E6', '#C2D1F0', '#E6E6A8'];
-        const L1_WORDS = ["КОД", "КОМ", "КОЛ", "СОМ", "СОК", "БОК", "ДОМ", "ШОК", "ПОЛ", "КОЖА", "ЖАЛО", "МОДА"];
-        const L2_WORDS = [
-            { c1: 'К', c2: 'Т', v: 'О' }, { c1: 'Д', c2: 'М', v: 'О' },
-            { c1: 'М', c2: 'К', v: 'А' }, { c1: 'С', c2: 'П', v: 'У' },
-            { c1: 'Б', c2: 'К', v: 'Ы' }, { c1: 'С', c2: 'Р', v: 'Ы' },
-            { c1: 'Л', c2: 'К', v: 'У' }, { c1: 'К', c2: 'Т', v: 'И' }
+        // Общие данные
+        const BIRDS = [
+            { name: "Курочка", emoji: "🐔" },
+            { name: "Петушок", emoji: "🐓" },
+            { name: "Уточка", emoji: "🦆" },
+            { name: "Гусь", emoji: "🪿" },
+            { name: "Индейка", emoji: "🦃" },
+            { name: "Цыплята", emoji: "🐤" },
+            { name: "Утята", emoji: "🐥" }
         ];
-        const L3_WORDS = ["КОТ", "СОК", "СЫР", "КИТ", "МАК", "СУП", "БЫК", "СОН", "ЛУК"];
 
-        // --- НАВИГАЦИЯ ---
-        function switchTab(tabId) {
-            for (let i = 1; i <= 5; i++) {
-                setDisplay(`level-${i}`, 'hidden');
-                document.getElementById(`tab-${i}`).classList.remove('active', 'bg-yellow-400', 'text-blue-900', 'bg-purple-300', 'text-purple-900');
-                if(i===5) document.getElementById(`tab-${i}`).classList.add('bg-purple-800/50', 'text-purple-100');
-                else document.getElementById(`tab-${i}`).classList.add('bg-blue-800/50', 'text-blue-100');
-            }
+        // Звуковой движок
+        let audioCtx = null;
+        const playSound = (type) => {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
             
-            setDisplay(`level-${tabId}`, 'flex');
-            
-            const activeTab = document.getElementById(`tab-${tabId}`);
-            if(tabId===5) {
-                activeTab.classList.remove('bg-purple-800/50', 'text-purple-100');
-                activeTab.classList.add('active', 'bg-purple-300', 'text-purple-900');
-            } else {
-                activeTab.classList.remove('bg-blue-800/50', 'text-blue-100');
-                activeTab.classList.add('active', 'bg-yellow-400', 'text-blue-900');
-            }
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
 
-            if (tabId === 1) initL1();
-            if (tabId === 2) initL2();
-            if (tabId === 3) initL3();
-            if (tabId === 4) initL4Settings();
-            if (tabId === 5) initL5Settings();
-        }
-
-        // --- УРОВЕНЬ 1: ПУЗЫРЬКИ ---
-        let l1Index = 0; let l1IsPopping = false;
-        function initL1() {
-            document.getElementById('bubble-text').innerText = L1_WORDS[l1Index];
-            document.getElementById('bubble-counter').innerText = `Прочитано: ${l1Index} / ${L1_WORDS.length}`;
-        }
-        window.popBubble = () => {
-            if (l1IsPopping) return;
-            playSound('pop'); l1IsPopping = true;
-            const bubble = document.getElementById('bubble-container');
-            bubble.classList.remove('animate-bounce-slow'); bubble.classList.add('animate-pop');
-            setTimeout(() => {
-                l1Index = (l1Index + 1) % L1_WORDS.length;
-                initL1();
-                bubble.classList.remove('animate-pop'); void bubble.offsetWidth; bubble.classList.add('animate-bounce-slow');
-                l1IsPopping = false;
-            }, 300);
-        };
-
-        // --- УРОВЕНЬ 2: АКУЛА ---
-        let l2Index = 0; let l2SelectedVowel = null; let l2Options = [];
-        function initL2() {
-            l2SelectedVowel = null;
-            const word = L2_WORDS[l2Index];
-            document.getElementById('l2-c1').innerText = word.c1; document.getElementById('l2-c2').innerText = word.c2;
-            const slot = document.getElementById('l2-vowel-slot'); slot.innerText = '?';
-            slot.className = "w-16 h-20 md:w-20 md:h-24 rounded-xl shadow-inner flex items-center justify-center text-4xl md:text-5xl font-black cursor-pointer border-4 border-dashed bg-blue-100/50 border-blue-300 text-red-500 hover:bg-blue-200/50";
-            document.getElementById('shark-emoji').className = "text-7xl md:text-8xl transition-all duration-500 animate-pulse";
-            document.getElementById('l2-word-container').className = "flex gap-2 mt-4 transition-all duration-500";
-            document.getElementById('l2-options').style.opacity = "1"; document.getElementById('l2-options').style.pointerEvents = "auto";
-            l2Options = ['А', 'О', 'У', 'И', 'Ы', 'Е'].sort(() => 0.5 - Math.random()); renderL2Options();
-        }
-        function renderL2Options() {
-            document.getElementById('l2-options').innerHTML = l2Options.map(v => `
-                <div onclick="selectL2Vowel('${v}')" class="w-14 h-14 md:w-16 md:h-16 rounded-full flex items-center justify-center text-2xl md:text-3xl font-bold cursor-pointer shadow-md transition-all ${l2SelectedVowel === v ? 'bg-yellow-400 text-blue-900 scale-110 ring-4 ring-yellow-200' : 'bg-white text-blue-600 hover:bg-blue-50'}">${v}</div>
-            `).join('');
-        }
-        window.selectL2Vowel = (v) => { playSound('splash'); l2SelectedVowel = v; renderL2Options(); document.getElementById('l2-vowel-slot').innerText = v; };
-        window.placeL2Vowel = () => {
-            if (!l2SelectedVowel) return;
-            if (l2SelectedVowel === L2_WORDS[l2Index].v) {
-                playSound('success');
-                document.getElementById('l2-vowel-slot').className = "w-16 h-20 md:w-20 md:h-24 rounded-xl shadow-inner flex items-center justify-center text-4xl md:text-5xl font-black cursor-pointer border-4 border-dashed bg-green-400 border-green-500 text-white";
-                document.getElementById('shark-emoji').className = "text-7xl md:text-8xl transition-all duration-500 scale-125 translate-y-[-20px] opacity-0";
-                document.getElementById('l2-word-container').className = "flex gap-2 mt-4 transition-all duration-500 scale-110";
-                document.getElementById('l2-options').style.opacity = "0"; document.getElementById('l2-options').style.pointerEvents = "none";
-                setTimeout(() => { l2Index = (l2Index + 1) % L2_WORDS.length; initL2(); }, 1500);
-            } else {
-                playSound('error'); l2SelectedVowel = null; document.getElementById('l2-vowel-slot').innerText = '?'; renderL2Options();
+            if (type === 'pop') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'win') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(554.37, audioCtx.currentTime + 0.1);
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.2);
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.5);
+            } else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.2);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.2);
             }
         };
 
-        // --- УРОВЕНЬ 3: АКВАРИУМЫ ---
-        let l3Level = 0; let l3Matches = {}; let l3SelectedFish = null; let l3CurrentBatch = []; let l3FishList = [];
-        function initL3() {
-            l3Matches = {}; l3SelectedFish = null; l3CurrentBatch = L3_WORDS.slice(l3Level * 3, l3Level * 3 + 3);
-            l3FishList = [...l3CurrentBatch].sort(() => 0.5 - Math.random()); renderL3();
-        }
-        function renderL3() {
-            document.getElementById('l3-aquariums').innerHTML = l3CurrentBatch.map(word => `
-                <div onclick="clickAquarium('${word}')" class="relative flex flex-col items-center cursor-pointer group">
-                    <div class="w-28 h-28 md:w-36 md:h-36 rounded-full border-4 border-blue-200 bg-blue-400/20 shadow-inner flex items-center justify-center overflow-hidden transition-all ${l3SelectedFish ? 'ring-4 ring-yellow-400 ring-opacity-50 group-hover:bg-blue-300/40' : ''}">
-                        <div class="absolute bottom-0 w-full h-1/2 bg-blue-500/30 border-t border-blue-300/50"></div>
-                        <span class="z-10 text-xl md:text-2xl font-black text-white drop-shadow-md">${word}</span>
-                        ${l3Matches[word] ? `<div class="absolute z-20 text-5xl md:text-6xl animate-bounce">🐠</div>` : ''}
-                    </div>
-                    <div class="w-16 h-3 bg-blue-800/30 rounded-[100%] mt-2 blur-sm"></div>
-                </div>
-            `).join('');
-            document.getElementById('l3-fishes').innerHTML = l3FishList.map(word => {
-                if (l3Matches[word]) return '';
-                return `
-                <div onclick="selectFish('${word}')" class="flex flex-col items-center cursor-pointer transition-all duration-300 ${l3SelectedFish === word ? 'scale-125 -translate-y-4' : 'hover:scale-110'}">
-                    <div class="text-5xl md:text-6xl drop-shadow-lg">🐠</div>
-                    <div class="mt-2 px-3 py-1 bg-white rounded-full font-bold shadow-md ${l3SelectedFish === word ? 'text-blue-600 ring-2 ring-yellow-400' : 'text-gray-700'}">${word}</div>
-                </div>`;
-            }).join('');
-        }
-        window.selectFish = (w) => { if (l3Matches[w]) return; playSound('splash'); l3SelectedFish = w; renderL3(); };
-        window.clickAquarium = (t) => {
-            if (!l3SelectedFish) return;
-            if (l3SelectedFish === t) {
-                playSound('success'); l3Matches[t] = true; l3SelectedFish = null; renderL3();
-                if (Object.keys(l3Matches).length === l3CurrentBatch.length) {
-                    setTimeout(() => { if ((l3Level + 1) * 3 < L3_WORDS.length) l3Level++; else l3Level = 0; initL3(); }, 1500);
+        // --- КОМПОНЕНТЫ UI ---
+        const BackButton = ({ onBack }) => (
+            <button onClick={onBack} className="absolute top-4 left-4 z-50 bg-white/80 hover:bg-white text-blue-500 font-bold py-2 px-4 rounded-full shadow-md transition-transform active:scale-95 flex items-center gap-2 no-print">
+                <span>🔙</span> Назад в меню
+            </button>
+        );
+
+        const FarmBackground = () => (
+            <div className="absolute inset-0 z-0 pointer-events-none no-print bg-gradient-to-b from-sky-300 to-sky-100">
+                <div className="sun"></div>
+                <div className="absolute bottom-0 w-full h-[35%] bg-green-400 border-t-4 border-green-500 shadow-[inset_0_20px_20px_rgba(0,0,0,0.05)]"></div>
+                <div className="absolute bottom-[35%] left-[5%] text-9xl drop-shadow-md">🏡</div>
+                <div className="absolute bottom-[38%] left-[25%] text-6xl drop-shadow-md">🌳</div>
+                <div className="absolute bottom-[35%] right-[10%] text-8xl drop-shadow-md">🌲</div>
+            </div>
+        );
+
+        // --- ИГРА 1: СЧЕТ ---
+        const CountingGame = ({ onBack }) => {
+            const [currentBird, setCurrentBird] = useState(BIRDS[0]);
+            const [targetCount, setTargetCount] = useState(1);
+            const [clouds, setClouds] = useState([]);
+            const [isSuccess, setIsSuccess] = useState(false);
+
+            const generateLevel = () => {
+                setIsSuccess(false);
+                setCurrentBird(BIRDS[Math.floor(Math.random() * BIRDS.length)]);
+                const count = Math.floor(Math.random() * 5) + 1;
+                setTargetCount(count);
+
+                let cloudNumbers = [count];
+                while(cloudNumbers.length < 3) {
+                    let r = Math.floor(Math.random() * 5) + 1;
+                    if(!cloudNumbers.includes(r)) cloudNumbers.push(r);
                 }
-            } else { playSound('error'); l3SelectedFish = null; renderL3(); }
-        };
+                cloudNumbers.sort(() => Math.random() - 0.5);
+                setClouds(cloudNumbers.map((num, index) => ({ id: index, number: num, hidden: false })));
+            };
 
-        // --- УРОВЕНЬ 4: ЖЕМЧУЖИНЫ (Игра) ---
-        let l4Settings = { vowels: ['А', 'О', 'У', 'И', 'Е'], consonants: ['М', 'С', 'К', 'П', 'Л'], types: ['direct'] };
-        let l4CurrentPearl = null; let l4Score = 0; let l4SelectedPearl = false; let l4PearlTimeout = null;
+            useEffect(() => { generateLevel(); }, []);
 
-        function initL4Settings() {
-            setDisplay('l4-settings-menu', 'flex');
-            setDisplay('l4-game-area', 'hidden');
-            renderL4Toggles(); updateL4TypeButtons();
-        }
+            const handleCloudClick = (number, id) => {
+                if (isSuccess) return;
+                playSound('pop');
+                if (number === targetCount) {
+                    setClouds(prev => prev.map(c => c.id === id ? { ...c, hidden: true } : c));
+                    setIsSuccess(true);
+                    setTimeout(() => playSound('win'), 100);
+                    setTimeout(generateLevel, 2000);
+                } else {
+                    setClouds(prev => prev.map(c => c.id === id ? { ...c, hidden: true } : c));
+                }
+            };
 
-        function renderL4Toggles() {
-            document.getElementById('l4-vowel-toggles').innerHTML = ALL_VOWELS.map(v => `
-                <button onclick="toggleL4Array('vowels', '${v}')" class="w-8 h-8 md:w-10 md:h-10 text-sm md:text-base rounded-full font-bold flex items-center justify-center transition-colors ${l4Settings.vowels.includes(v) ? 'bg-blue-500 text-white shadow-inner' : 'bg-gray-200 text-gray-500'}">${v}</button>
-            `).join('');
-            document.getElementById('l4-consonant-toggles').innerHTML = CONSONANTS.map(c => `
-                <button onclick="toggleL4Array('consonants', '${c}')" class="w-8 h-8 md:w-10 md:h-10 text-sm md:text-base rounded-full font-bold flex items-center justify-center transition-colors ${l4Settings.consonants.includes(c) ? 'bg-green-500 text-white shadow-inner' : 'bg-gray-200 text-gray-500'}">${c}</button>
-            `).join('');
-        }
-
-        window.toggleL4Array = (arrName, val) => {
-            if (l4Settings[arrName].includes(val)) l4Settings[arrName] = l4Settings[arrName].filter(x => x !== val);
-            else l4Settings[arrName].push(val);
-            renderL4Toggles();
-        };
-
-        window.toggleL4Type = (type) => {
-            if (l4Settings.types.includes(type)) {
-                if (l4Settings.types.length > 1) l4Settings.types = l4Settings.types.filter(t => t !== type);
-            } else l4Settings.types.push(type);
-            updateL4TypeButtons();
-        };
-
-        function updateL4TypeButtons() {
-            const btnClassOn = "py-2 px-4 rounded-xl font-bold transition-colors border-2 bg-blue-500 text-white border-blue-600";
-            const btnClassOff = "py-2 px-4 rounded-xl font-bold transition-colors border-2 bg-gray-100 text-gray-500 border-gray-300";
-            document.getElementById('l4-type-direct').className = l4Settings.types.includes('direct') ? btnClassOn : btnClassOff;
-            document.getElementById('l4-type-inverse').className = l4Settings.types.includes('inverse') ? btnClassOn : btnClassOff;
-            document.getElementById('l4-type-cluster').className = l4Settings.types.includes('cluster') ? btnClassOn : btnClassOff;
-        }
-
-        window.showL4Settings = () => { clearTimeout(l4PearlTimeout); initL4Settings(); };
-
-        window.startL4Game = () => {
-            if (l4Settings.vowels.length === 0 || l4Settings.consonants.length === 0 || l4Settings.types.length === 0) {
-                alert("Выберите хотя бы одну гласную, согласную и тип слога!"); return;
-            }
-            l4Score = 0; l4CurrentPearl = null; l4SelectedPearl = false; updateL4Score();
-            
-            setDisplay('l4-settings-menu', 'hidden');
-            setDisplay('l4-game-area', 'flex');
-            
-            updateL4Instruction(false); 
-            renderL4Shells(); spawnL4Pearl();
-        };
-
-        function spawnL4Pearl() {
-            const v = l4Settings.vowels[Math.floor(Math.random() * l4Settings.vowels.length)];
-            const c = l4Settings.consonants[Math.floor(Math.random() * l4Settings.consonants.length)];
-            const activeType = l4Settings.types[Math.floor(Math.random() * l4Settings.types.length)];
-            
-            let text = "";
-            if (activeType === 'direct') text = c + v;
-            else if (activeType === 'inverse') text = v + c;
-            else if (activeType === 'cluster') {
-                const cl = CLUSTERS[Math.floor(Math.random() * CLUSTERS.length)];
-                text = cl + v;
-            }
-
-            l4CurrentPearl = { text, targetVowel: v }; l4SelectedPearl = false;
-            updateL4Instruction(false);
-            renderL4Pearl(); renderL4Shells();
-        }
-
-        function renderL4Pearl() {
-            const container = document.getElementById('l4-pearl-container');
-            if (!l4CurrentPearl) { container.innerHTML = ''; return; }
-            const isCluster = l4CurrentPearl.text.length > 2;
-            const textSize = isCluster ? "text-xl md:text-3xl" : "text-2xl md:text-4xl";
-            
-            container.innerHTML = `
-                <div onclick="selectL4Pearl(event)" class="absolute top-[40%] left-1/2 cursor-pointer z-50 pointer-events-auto animate-drop-center">
-                    <div id="l4-pearl-visual" class="relative flex items-center justify-center w-20 h-20 md:w-28 md:h-28 rounded-full bg-pink-100 border-4 border-pink-200 shadow-[inset_-4px_-4px_10px_rgba(0,0,0,0.1),_0_8px_20px_rgba(0,0,0,0.4)] transition-transform duration-200 hover:scale-105 active:scale-95">
-                        <div class="absolute top-3 left-4 w-5 h-2 md:w-6 md:h-3 bg-white rounded-full opacity-60 rotate-[-45deg]"></div>
-                        <span class="${textSize} font-black text-pink-600 tracking-tight">${l4CurrentPearl.text}</span>
-                    </div>
-                </div>
-            `;
-        }
-
-        window.selectL4Pearl = (e) => {
-            if (e) e.stopPropagation();
-            if (e && l4CurrentPearl) {
-                playSound('pop'); l4SelectedPearl = true;
-                updateL4Instruction(true);
-                document.getElementById('l4-pearl-visual').classList.add("scale-110", "ring-4", "ring-yellow-400");
-            } else {
-                l4SelectedPearl = false;
-                updateL4Instruction(false);
-                if(document.getElementById('l4-pearl-visual')) document.getElementById('l4-pearl-visual').classList.remove("scale-110", "ring-4", "ring-yellow-400");
-            }
-            renderL4Shells();
-        };
-        
-        function updateL4Instruction(isSelected) {
-            const inst = document.getElementById('l4-instruction');
-            if (isSelected && l4CurrentPearl) {
-                inst.innerText = `А теперь нажми на ракушку с гласной «${l4CurrentPearl.targetVowel}»!`;
-                inst.classList.add("text-yellow-300", "scale-110");
-            } else {
-                inst.innerText = "Сначала нажми на жемчужину!";
-                inst.classList.remove("text-yellow-300", "scale-110");
-            }
-        }
-
-        function renderL4Shells() {
-            document.getElementById('l4-shells-container').innerHTML = l4Settings.vowels.map(v => `
-                <div onclick="clickL4Shell(event, '${v}')" class="flex flex-col items-center cursor-pointer group transition-transform ${l4SelectedPearl ? 'animate-pulse' : ''}">
-                    <div class="relative text-5xl sm:text-6xl md:text-8xl drop-shadow-2xl group-hover:-translate-y-2 transition-transform">
-                        🐚
-                        <div class="absolute inset-0 flex items-center justify-center mt-3 sm:mt-4 md:mt-6">
-                            <span class="text-xl sm:text-2xl md:text-3xl font-black text-blue-900 bg-white/90 w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center shadow-inner">${v}</span>
+            return (
+                <div className="w-full h-full relative overflow-hidden">
+                    <FarmBackground />
+                    <BackButton onBack={onBack} />
+                    
+                    <div className="absolute top-16 w-full flex justify-center z-20">
+                        <div className="flex gap-3 bg-white/60 p-3 rounded-full shadow-lg backdrop-blur-sm">
+                            {[1, 2, 3, 4, 5].map(n => (
+                                <div key={n} className={`w-16 h-16 flex items-center justify-center rounded-full text-4xl font-black ${n === targetCount && isSuccess ? 'bg-green-400 text-white animate-pulse' : 'bg-white text-blue-500'} transition-all duration-300`}>{n}</div>
+                            ))}
                         </div>
                     </div>
+
+                    <div className="absolute top-[35%] w-full flex justify-center gap-8 z-10 px-4">
+                        {clouds.map((cloud, index) => (
+                            <div key={cloud.id} onClick={() => handleCloudClick(cloud.number, cloud.id)}
+                                className={`relative cursor-pointer transition-all duration-300 transform hover:scale-110 cloud-float ${cloud.hidden ? 'cloud-hidden' : ''}`}
+                                style={{ animationDelay: `${index * 0.2}s`, filter: 'drop-shadow(0 10px 8px rgba(0,0,0,0.15))' }}>
+                                <svg width="140" height="90" viewBox="0 0 140 100" fill="white" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M40 90C17.9086 90 0 72.0914 0 50C0 27.9086 17.9086 10 40 10C42.8718 10 45.6708 10.3013 48.3615 10.8711C53.7915 4.31682 62.1558 0 71.5 0C87.4143 0 100.567 11.8344 103.116 27.2023C104.912 26.4172 106.879 26 109 26C124.464 26 137 38.536 137 54C137 69.464 124.464 82 109 82C107.591 82 106.206 81.8961 104.852 81.6953C101.401 86.6346 95.5393 90 89 90H40Z"/>
+                                </svg>
+                                <div className="absolute inset-0 flex items-center justify-center pt-2">
+                                    <span className="text-6xl font-black text-sky-500">{cloud.number}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {isSuccess && <div className="absolute top-[50%] w-full flex justify-center z-30 happy-jump"><div className="text-6xl font-bold text-yellow-300 drop-shadow-[0_4px_4px_#FF8C00]">УРА!</div></div>}
+
+                    <div className="absolute bottom-[5%] left-[20%] right-[20%] flex flex-wrap justify-center items-end gap-4 z-20 pointer-events-none">
+                        {Array.from({ length: targetCount }).map((_, i) => (
+                            <div key={i} className={`text-8xl drop-shadow-xl ${isSuccess ? 'happy-jump' : ''}`} style={{ animationDelay: `${i * 0.15}s` }}>{currentBird.emoji}</div>
+                        ))}
+                    </div>
                 </div>
-            `).join('');
-        }
-
-        window.clickL4Shell = (e, vowel) => {
-            e.stopPropagation();
-            if (!l4CurrentPearl || !l4SelectedPearl) return;
-            if (l4CurrentPearl.targetVowel === vowel) {
-                playSound('success'); l4Score++; updateL4Score();
-                l4CurrentPearl = null; l4SelectedPearl = false; 
-                updateL4Instruction(false);
-                renderL4Pearl();
-                l4PearlTimeout = setTimeout(() => spawnL4Pearl(), 1000); 
-            } else { 
-                playSound('error'); l4SelectedPearl = false; selectL4Pearl(null); 
-            }
+            );
         };
 
-        function updateL4Score() { document.getElementById('l4-score-display').innerText = `Счет: ${l4Score}`; }
+        // --- ИГРА 2: СОСТАВ ЧИСЛА (ДОМИКИ) ---
+        const NumberHouses = ({ onBack }) => {
+            const [targetNum, setTargetNum] = useState(5);
+            const [floors, setFloors] = useState([]);
+            const [selectedWindow, setSelectedWindow] = useState(null);
+            const [isSuccess, setIsSuccess] = useState(false);
 
+            const generateHouse = (num) => {
+                setIsSuccess(false);
+                setSelectedWindow(null);
+                let newFloors = [];
+                for (let i = 0; i <= num; i++) {
+                    const left = i;
+                    const right = num - i;
+                    const hideLeft = Math.random() > 0.5;
+                    newFloors.push({
+                        left: hideLeft ? null : left,
+                        right: hideLeft ? right : null,
+                        correctLeft: left,
+                        correctRight: right,
+                        isComplete: false
+                    });
+                }
+                newFloors.sort(() => Math.random() - 0.5);
+                setFloors(newFloors);
+            };
 
-        // --- УРОВЕНЬ 5: ПЕЧАТЬ (Генератор) ---
-        let l5Settings = { vowels: ['А', 'О', 'У', 'И', 'Е'], consonants: ['М', 'С', 'К', 'П', 'Л'], types: ['direct'] };
+            useEffect(() => { generateHouse(targetNum); }, [targetNum]);
 
-        function initL5Settings() {
-            setDisplay('l5-worksheet', 'hidden');
-            setDisplay('l5-settings-menu', 'block');
-            renderL5Toggles(); updateL5TypeButtons();
-            generateL5Worksheet();
-        }
-
-        function renderL5Toggles() {
-            document.getElementById('l5-vowel-toggles').innerHTML = ALL_VOWELS.map(v => `
-                <button onclick="toggleL5Array('vowels', '${v}')" class="w-10 h-10 rounded-lg font-bold border-2 transition-colors ${l5Settings.vowels.includes(v) ? 'bg-black text-white border-black' : 'bg-white text-gray-500 border-gray-300 hover:bg-gray-100'}">${v}</button>
-            `).join('');
-            document.getElementById('l5-consonant-toggles').innerHTML = CONSONANTS.map(c => `
-                <button onclick="toggleL5Array('consonants', '${c}')" class="w-10 h-10 rounded-lg font-bold border-2 transition-colors ${l5Settings.consonants.includes(c) ? 'bg-black text-white border-black' : 'bg-white text-gray-500 border-gray-300 hover:bg-gray-100'}">${c}</button>
-            `).join('');
-        }
-
-        window.toggleL5Array = (arrName, val) => {
-            if (l5Settings[arrName].includes(val)) l5Settings[arrName] = l5Settings[arrName].filter(x => x !== val);
-            else l5Settings[arrName].push(val);
-            renderL5Toggles(); generateL5Worksheet();
-        };
-
-        window.toggleL5Type = (type) => {
-            if (l5Settings.types.includes(type)) {
-                if (l5Settings.types.length > 1) l5Settings.types = l5Settings.types.filter(t => t !== type);
-            } else l5Settings.types.push(type);
-            updateL5TypeButtons(); generateL5Worksheet();
-        };
-
-        function updateL5TypeButtons() {
-            const btnClassOn = "flex-1 py-2 rounded-xl font-bold border-2 transition-colors min-w-[140px] bg-purple-600 text-white border-purple-700";
-            const btnClassOff = "flex-1 py-2 rounded-xl font-bold border-2 transition-colors min-w-[140px] bg-white text-gray-600 border-gray-300";
-            document.getElementById('l5-type-direct').className = l5Settings.types.includes('direct') ? btnClassOn : btnClassOff;
-            document.getElementById('l5-type-inverse').className = l5Settings.types.includes('inverse') ? btnClassOn : btnClassOff;
-            document.getElementById('l5-type-cluster').className = l5Settings.types.includes('cluster') ? btnClassOn : btnClassOff;
-        }
-
-        const createSVG_Pearl = (text) => {
-            const rot = Math.random() * 30 - 15; const dy = Math.random() * 20 - 10;
-            const textSize = text.length > 2 ? 22 : 26;
-            return `
-                <div class="pearl-scatter" style="--rot: ${rot}; --dy: ${dy};">
-                    <svg viewBox="0 0 100 100" class="w-20 h-20 sm:w-24 sm:h-24" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="50" cy="50" r="46" fill="white" stroke="black" stroke-width="4"/>
-                        <path d="M25,30 Q35,15 55,20" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
-                        <text x="50" y="58" font-family="sans-serif" font-size="${textSize}" font-weight="900" text-anchor="middle" fill="black">${text}</text>
-                    </svg>
-                </div>
-            `;
-        };
-
-        const createSVG_Shell = (vowel, color) => {
-            return `
-                <div>
-                    <svg viewBox="0 0 100 100" class="w-24 h-24 sm:w-32 sm:h-32" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M50,90 C15,90 5,65 5,40 C5,15 25,5 50,5 C75,5 95,15 95,40 C95,65 85,90 50,90 Z" fill="${color}" stroke="black" stroke-width="4" stroke-linejoin="round"/>
-                        <path d="M50,90 Q40,55 15,30" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
-                        <path d="M50,90 Q30,55 30,15" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
-                        <path d="M50,90 L50,5" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
-                        <path d="M50,90 Q70,55 70,15" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
-                        <path d="M50,90 Q60,55 85,30" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
-                        <path d="M35,85 L65,85 L70,95 L30,95 Z" fill="${color}" stroke="black" stroke-width="4" stroke-linejoin="round"/>
-                        <circle cx="50" cy="72" r="16" fill="white" stroke="black" stroke-width="3"/>
-                        <text x="50" y="80" font-family="sans-serif" font-size="22" font-weight="900" text-anchor="middle" fill="black">${vowel}</text>
-                    </svg>
-                </div>
-            `;
-        };
-
-        window.generateL5Worksheet = () => {
-            setDisplay('l5-worksheet', 'flex');
-            const pearlsArea = document.getElementById('l5-pearls-area'); const shellsArea = document.getElementById('l5-shells-area');
-            
-            if (l5Settings.vowels.length === 0 || l5Settings.consonants.length === 0 || l5Settings.types.length === 0) {
-                pearlsArea.innerHTML = '<p class="text-red-500 font-bold col-span-full">Выберите хотя бы одну гласную, согласную и тип!</p>'; shellsArea.innerHTML = ''; return;
-            }
-
-            shellsArea.innerHTML = l5Settings.vowels.map((v, idx) => createSVG_Shell(v, SHELL_COLORS[idx % SHELL_COLORS.length])).join('');
-            
-            let pearls = [];
-            let targetCount = Math.max(12, l5Settings.vowels.length * 3);
-            for (let i = 0; i < targetCount; i++) {
-                let v = l5Settings.vowels[i % l5Settings.vowels.length]; 
-                let c = l5Settings.consonants[Math.floor(Math.random() * l5Settings.consonants.length)];
-                let activeType = l5Settings.types[Math.floor(Math.random() * l5Settings.types.length)];
+            const handleNumberClick = (num) => {
+                if (!selectedWindow || isSuccess) return;
+                const { fIndex, pos } = selectedWindow;
+                const floor = floors[fIndex];
                 
-                let text = "";
-                if (activeType === 'direct') text = c + v;
-                else if (activeType === 'inverse') text = v + c;
-                else if (activeType === 'cluster') text = CLUSTERS[Math.floor(Math.random() * CLUSTERS.length)] + v;
-                
-                pearls.push(text);
-            }
-            pearls = pearls.sort(() => Math.random() - 0.5);
-            pearlsArea.innerHTML = pearls.map(text => createSVG_Pearl(text)).join('');
+                const isCorrect = (pos === 'left' && num === floor.correctLeft) || 
+                                  (pos === 'right' && num === floor.correctRight);
+
+                if (isCorrect) {
+                    playSound('pop');
+                    let newFloors = [...floors];
+                    newFloors[fIndex][pos] = num;
+                    newFloors[fIndex].isComplete = true;
+                    setFloors(newFloors);
+                    setSelectedWindow(null);
+
+                    if (newFloors.every(f => f.isComplete)) {
+                        setIsSuccess(true);
+                        setTimeout(() => playSound('win'), 200);
+                        setTimeout(() => {
+                            let nextNum = targetNum < 10 ? targetNum + 1 : 3;
+                            setTargetNum(nextNum);
+                        }, 3000);
+                    }
+                } else {
+                    playSound('error');
+                }
+            };
+
+            return (
+                <div className="w-full h-full relative overflow-hidden flex flex-col items-center">
+                    <FarmBackground />
+                    <BackButton onBack={onBack} />
+                    
+                    <div className="z-10 mt-16 text-3xl font-bold text-white drop-shadow-md mb-2">
+                        Засели курятник! Состав числа:
+                    </div>
+
+                    <div className="z-10 flex gap-2 mb-6">
+                        {[3,4,5,6,7,8,9,10].map(n => (
+                            <button key={n} onClick={() => { setTargetNum(n); }} 
+                                className={`w-10 h-10 rounded-full font-bold shadow-md ${targetNum === n ? 'bg-amber-500 text-white border-2 border-amber-700 scale-110' : 'bg-white/80 text-amber-700'} transition-transform`}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="z-10 flex flex-col items-center drop-shadow-xl relative mb-4 h-[50vh] overflow-y-auto pr-4 pl-4 pb-4">
+                        <div className="w-0 h-0 border-l-[120px] border-l-transparent border-r-[120px] border-r-transparent border-b-[100px] border-b-red-500 relative">
+                            <div className="absolute top-[30px] left-[-30px] w-16 h-16 bg-white rounded-full flex items-center justify-center text-4xl font-black text-red-600 border-4 border-red-700 shadow-inner">
+                                {targetNum}
+                            </div>
+                        </div>
+                        <div className="bg-amber-200 border-x-8 border-amber-700 w-[200px] flex flex-col items-center pb-4 pt-2">
+                            {floors.map((floor, fIndex) => (
+                                <div key={fIndex} className={`flex gap-4 my-2 p-2 rounded-lg transition-colors ${floor.isComplete ? 'bg-green-300/50' : ''}`}>
+                                    <div onClick={() => !floor.isComplete && floor.left === null && setSelectedWindow({fIndex, pos:'left'})}
+                                         className={`w-16 h-16 border-4 flex items-center justify-center text-3xl font-bold rounded-md cursor-pointer transition-transform
+                                         ${floor.left !== null ? 'bg-white border-amber-600' : 'bg-blue-100 border-blue-400 border-dashed hover:scale-105'}
+                                         ${selectedWindow?.fIndex === fIndex && selectedWindow?.pos === 'left' ? 'ring-4 ring-yellow-400 bg-yellow-100' : ''}`}>
+                                        {floor.left !== null ? floor.left : '?'}
+                                    </div>
+                                    <div onClick={() => !floor.isComplete && floor.right === null && setSelectedWindow({fIndex, pos:'right'})}
+                                         className={`w-16 h-16 border-4 flex items-center justify-center text-3xl font-bold rounded-md cursor-pointer transition-transform
+                                         ${floor.right !== null ? 'bg-white border-amber-600' : 'bg-blue-100 border-blue-400 border-dashed hover:scale-105'}
+                                         ${selectedWindow?.fIndex === fIndex && selectedWindow?.pos === 'right' ? 'ring-4 ring-yellow-400 bg-yellow-100' : ''}`}>
+                                        {floor.right !== null ? floor.right : '?'}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="h-4 w-[220px] bg-amber-800 rounded-b-md"></div>
+                    </div>
+
+                    {isSuccess && <div className="absolute top-1/2 z-30 happy-jump text-6xl font-bold text-yellow-300 drop-shadow-[0_4px_4px_#FF8C00]">ОТЛИЧНО!</div>}
+
+                    <div className="z-20 absolute bottom-6 w-full flex justify-center flex-wrap gap-2 px-4 max-w-lg">
+                        {[0,1,2,3,4,5,6,7,8,9,10].map(n => (
+                            <button key={n} onClick={() => handleNumberClick(n)}
+                                className="w-14 h-14 bg-white hover:bg-sky-100 text-sky-600 font-bold text-2xl rounded-lg border-b-4 border-sky-300 shadow-md active:translate-y-1 active:border-b-0 disabled:opacity-50"
+                                disabled={!selectedWindow || isSuccess}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            );
         };
 
-        // Старт
-        switchTab(1);
+        // --- ИГРА 3: ОЧЕРЕДНОСТЬ (ДОРОЖКА ИЗ ЯИЦ) ---
+        const NumberSequence = ({ onBack }) => {
+            const [mode, setMode] = useState(10);
+            const [sequence, setSequence] = useState([]);
+            const [selectedGap, setSelectedGap] = useState(null);
+            const [isSuccess, setIsSuccess] = useState(false);
+
+            const generateSequence = (max) => {
+                setIsSuccess(false);
+                setSelectedGap(null);
+                let start = max === 10 ? 1 : Math.floor(Math.random() * 5) + 5;
+                if (max === 20) start = 1;
+                
+                let seq = [];
+                for(let i=1; i<=max; i++) {
+                    let hide = Math.random() < 0.35 && i !== 1 && i !== max; 
+                    seq.push({ num: i, hidden: hide, solved: false });
+                }
+                setSequence(seq);
+            };
+
+            useEffect(() => { generateSequence(mode); }, [mode]);
+
+            const handleAnswer = (n) => {
+                if(selectedGap === null || isSuccess) return;
+                if(sequence[selectedGap].num === n) {
+                    playSound('pop');
+                    let newSeq = [...sequence];
+                    newSeq[selectedGap].solved = true;
+                    setSequence(newSeq);
+                    setSelectedGap(null);
+                    
+                    if(newSeq.every(s => !s.hidden || s.solved)) {
+                        setIsSuccess(true);
+                        playSound('win');
+                        setTimeout(() => generateSequence(mode), 3000);
+                    }
+                } else {
+                    playSound('error');
+                }
+            };
+
+            return (
+                <div className="w-full h-full relative overflow-hidden flex flex-col items-center">
+                    <FarmBackground />
+                    <BackButton onBack={onBack} />
+                    
+                    <div className="z-10 mt-16 flex gap-4">
+                        <button onClick={()=>setMode(10)} className={`px-6 py-2 rounded-full font-bold text-xl shadow-md ${mode===10 ? 'bg-green-500 text-white':'bg-white text-green-600'}`}>До 10</button>
+                        <button onClick={()=>setMode(20)} className={`px-6 py-2 rounded-full font-bold text-xl shadow-md ${mode===20 ? 'bg-green-500 text-white':'bg-white text-green-600'}`}>До 20</button>
+                    </div>
+                    
+                    <h2 className="z-10 text-2xl font-bold text-white mt-4 drop-shadow-md text-center px-4">
+                        Собери дорожку из яиц для курочки!
+                    </h2>
+
+                    <div className="z-10 flex-1 w-full max-w-4xl flex flex-wrap justify-center content-center gap-4 p-8 overflow-y-auto">
+                        {sequence.map((item, idx) => (
+                            <div key={idx} 
+                                onClick={() => item.hidden && !item.solved && setSelectedGap(idx)}
+                                className={`relative w-16 h-20 rounded-[50%] flex items-center justify-center font-bold text-3xl cursor-pointer transition-transform
+                                ${!item.hidden || item.solved ? 'bg-[#FFFDD0] border-4 border-amber-200 shadow-[inset_-4px_-4px_8px_rgba(0,0,0,0.1)] text-amber-800' : 'bg-white/50 border-4 border-dashed border-white text-transparent hover:scale-110'}
+                                ${selectedGap === idx ? 'ring-4 ring-yellow-400 bg-yellow-100/80 scale-110' : ''}`}>
+                                
+                                {(!item.hidden || item.solved) && item.num}
+                                {item.hidden && !item.solved && <span className="text-white opacity-50">?</span>}
+                                
+                                {idx === sequence.length - 1 && <div className="absolute -top-10 -right-4 text-5xl">🐔</div>}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="z-20 absolute bottom-4 w-full flex justify-center flex-wrap gap-2 px-2 max-w-2xl bg-white/40 p-4 backdrop-blur-sm rounded-t-3xl">
+                        {Array.from({length: mode}, (_, i) => i + 1).map(n => (
+                            <button key={n} onClick={() => handleAnswer(n)}
+                                className="w-12 h-12 bg-white text-sky-600 font-bold text-xl rounded-full shadow-md active:translate-y-1 disabled:opacity-50"
+                                disabled={selectedGap === null || isSuccess}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+
+                    {isSuccess && <div className="absolute top-1/2 z-30 happy-jump text-6xl font-bold text-yellow-300 drop-shadow-[0_4px_4px_#FF8C00]">УМНИЦА!</div>}
+                </div>
+            );
+        };
+
+        // --- ИГРА 4: МАТЕМАТИКА (СЛОЖЕНИЕ/ВЫЧИТАНИЕ) НА ОСНОВЕ СОСТАВА ЧИСЛА ---
+        const MathPractice = ({ onBack }) => {
+            const [op, setOp] = useState('+');
+            const [targetNum, setTargetNum] = useState(5); // Выбранное число (от 3 до 10)
+            const [eq, setEq] = useState({a:1, b:1, ans:2});
+            const [bird, setBird] = useState(BIRDS[2]);
+            const [isSuccess, setIsSuccess] = useState(false);
+
+            const generateEq = (currentOp, currentTarget) => {
+                setIsSuccess(false);
+                setBird(BIRDS[Math.floor(Math.random() * BIRDS.length)]);
+                let a, b, ans;
+                
+                // Привязываем логику примеров строго к выбранному числу!
+                if (currentOp === '+') {
+                    ans = currentTarget; // Ответ всегда равен выбранному числу
+                    a = Math.floor(Math.random() * (ans - 1)) + 1; // от 1 до (ans-1)
+                    b = ans - a;
+                } else {
+                    a = currentTarget; // Вычитаем всегда из выбранного числа
+                    b = Math.floor(Math.random() * (a - 1)) + 1; // от 1 до (a-1)
+                    ans = a - b;
+                }
+                setEq({a, b, ans});
+            };
+
+            // Перегенерировать, если сменили знак или целевое число
+            useEffect(() => { 
+                generateEq(op, targetNum); 
+            }, [op, targetNum]);
+
+            const handleAns = (n) => {
+                if (isSuccess) return;
+                if (n === eq.ans) {
+                    playSound('pop');
+                    setIsSuccess(true);
+                    setTimeout(() => playSound('win'), 200);
+                    // Передаем текущие стейты, чтобы setTimeout использовал их, а не старые
+                    setTimeout(() => generateEq(op, targetNum), 2500); 
+                } else {
+                    playSound('error');
+                }
+            };
+
+            const renderBirds = (count) => (
+                <div className="flex flex-wrap justify-center gap-1 w-32">
+                    {Array.from({length: count}).map((_, i) => <span key={i} className={`text-4xl ${isSuccess?'happy-jump':''}`} style={{animationDelay: `${i*0.1}s`}}>{bird.emoji}</span>)}
+                </div>
+            );
+
+            return (
+                <div className="w-full h-full relative overflow-hidden flex flex-col items-center">
+                    <FarmBackground />
+                    <BackButton onBack={onBack} />
+
+                    <div className="z-10 mt-16 text-2xl font-bold text-white drop-shadow-md mb-2 text-center">
+                        Состав какого числа тренируем?
+                    </div>
+                    
+                    {/* Панель выбора числа как в Домиках */}
+                    <div className="z-10 flex gap-2 mb-4">
+                        {[3,4,5,6,7,8,9,10].map(n => (
+                            <button key={n} onClick={() => { setTargetNum(n); }} 
+                                className={`w-10 h-10 rounded-full font-bold shadow-md ${targetNum === n ? 'bg-amber-500 text-white border-2 border-amber-700 scale-110' : 'bg-white/80 text-amber-700'} transition-transform`}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="z-10 flex gap-4">
+                        <button onClick={()=>setOp('+')} className={`w-16 h-16 text-4xl rounded-full font-black shadow-md ${op==='+' ? 'bg-orange-500 text-white':'bg-white text-orange-500'}`}>+</button>
+                        <button onClick={()=>setOp('-')} className={`w-16 h-16 text-4xl rounded-full font-black shadow-md ${op==='-' ? 'bg-blue-500 text-white':'bg-white text-blue-500'}`}>-</button>
+                    </div>
+
+                    <div className="z-10 mt-6 bg-white/80 p-8 rounded-3xl shadow-xl backdrop-blur-sm flex flex-col items-center gap-6">
+                        <div className="flex items-center gap-6 text-6xl font-black text-slate-700">
+                            <div className="flex flex-col items-center">
+                                {eq.a}
+                                <div className="mt-2">{renderBirds(eq.a)}</div>
+                            </div>
+                            <div className="text-orange-500">{op}</div>
+                            <div className="flex flex-col items-center">
+                                {eq.b}
+                                <div className="mt-2">{renderBirds(eq.b)}</div>
+                            </div>
+                            <div className="text-orange-500">=</div>
+                            <div className="w-24 h-24 border-4 border-dashed border-orange-400 rounded-xl flex items-center justify-center bg-orange-50 text-orange-600">
+                                {isSuccess ? eq.ans : '?'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {isSuccess && <div className="absolute top-[60%] z-30 happy-jump text-6xl font-bold text-yellow-300 drop-shadow-[0_4px_4px_#FF8C00]">ПРАВИЛЬНО!</div>}
+
+                    <div className="z-20 absolute bottom-6 w-full flex justify-center flex-wrap gap-3 px-4">
+                        {[0,1,2,3,4,5,6,7,8,9,10].map(n => (
+                            <button key={n} onClick={() => handleAns(n)}
+                                className="w-16 h-16 bg-white text-sky-600 font-black text-3xl rounded-xl border-b-4 border-sky-300 shadow-md active:translate-y-1 active:border-b-0 disabled:opacity-50"
+                                disabled={isSuccess || (op === '+' ? n > targetNum : n > targetNum)}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- РАЗДЕЛ РАСПЕЧАТКИ (ЧБ Листы) ---
+        const PrintWorksheets = ({ onBack }) => {
+            const [selectedHouses, setSelectedHouses] = useState([5, 7, 10]);
+            const [examples, setExamples] = useState([]);
+
+            // Генерируем примеры строго на основе выбранных чисел!
+            useEffect(() => {
+                if (selectedHouses.length === 0) {
+                    setExamples([]);
+                    return;
+                }
+                
+                let newExamples = [];
+                for (let i = 0; i < 12; i++) {
+                    // Случайно выбираем одно из чисел, отмеченных родителем
+                    const target = selectedHouses[Math.floor(Math.random() * selectedHouses.length)];
+                    const isPlus = Math.random() > 0.5;
+                    
+                    if (isPlus) {
+                        const a = Math.floor(Math.random() * (target - 1)) + 1;
+                        const b = target - a;
+                        newExamples.push(`${a} + ${b} = ___`);
+                    } else {
+                        const b = Math.floor(Math.random() * (target - 1)) + 1;
+                        newExamples.push(`${target} - ${b} = ___`);
+                    }
+                }
+                setExamples(newExamples);
+            }, [selectedHouses]);
+
+            const handlePrint = () => {
+                if (selectedHouses.length === 0) {
+                    alert("Пожалуйста, выберите хотя бы один домик для печати.");
+                    return;
+                }
+                window.print();
+            };
+
+            const toggleHouse = (num) => {
+                setSelectedHouses(prev => 
+                    prev.includes(num) 
+                        ? prev.filter(n => n !== num) 
+                        : [...prev, num].sort((a, b) => a - b)
+                );
+            };
+
+            return (
+                <div className="w-full h-full relative overflow-auto bg-gray-100 print:bg-white print:overflow-visible p-8 print:p-0">
+                    <BackButton onBack={onBack} />
+                    
+                    <div className="no-print text-center mb-8 mt-12 bg-white p-6 rounded-2xl shadow-md max-w-[800px] mx-auto border-2 border-purple-200">
+                        <h2 className="text-3xl font-bold text-gray-800 mb-4">Настройки печати</h2>
+                        
+                        <div className="mb-6">
+                            <p className="text-lg font-bold text-gray-700 mb-2">Выберите состав каких чисел хотите распечатать:</p>
+                            <div className="flex flex-wrap gap-3 justify-center">
+                                {[3, 4, 5, 6, 7, 8, 9, 10].map(num => (
+                                    <button 
+                                        key={num} 
+                                        onClick={() => toggleHouse(num)}
+                                        className={`w-14 h-14 rounded-full text-2xl font-bold border-4 transition-all ${
+                                            selectedHouses.includes(num) 
+                                            ? 'bg-purple-500 text-white border-purple-700 scale-110 shadow-md' 
+                                            : 'bg-gray-100 text-gray-400 border-gray-300 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        {num}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="text-gray-500 mt-2 text-sm italic">И домики, и примеры ниже сгенерируются только для выбранных чисел.</p>
+                        </div>
+
+                        <button onClick={handlePrint} className="bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 px-8 rounded-full shadow-lg text-xl flex items-center gap-2 mx-auto transition-transform active:scale-95">
+                            🖨️ Распечатать задания
+                        </button>
+                    </div>
+
+                    {/* --- СТРАНИЦА 1 ДЛЯ ПЕЧАТИ: ДОМИКИ --- */}
+                    {selectedHouses.length > 0 && (
+                        <div className="print-page bg-white p-8 max-w-[800px] mx-auto mb-8 shadow-lg print:shadow-none">
+                            <h1 className="text-3xl font-bold text-center mb-8 print-only text-black">Засели домики! (Состав числа)</h1>
+                            <div className="flex flex-wrap justify-around gap-8">
+                                {/* Генерация выбранных домиков */}
+                                {selectedHouses.map(num => (
+                                    <div key={num} className="flex flex-col items-center w-48 mb-8 break-inside-avoid">
+                                        <div className="relative w-[160px] h-[70px]">
+                                            <svg width="160" height="70" viewBox="0 0 160 70" className="absolute inset-0">
+                                                <polygon points="1,70 80,1 159,70" fill="white" stroke="black" strokeWidth="2"/>
+                                            </svg>
+                                            <div className="absolute top-[20px] left-[60px] w-10 h-10 bg-white rounded-full flex items-center justify-center text-2xl font-bold border-2 border-solid border-black z-10">
+                                                {num}
+                                            </div>
+                                        </div>
+                                        <div className="w-[160px] flex flex-col items-center pb-2 pt-2 border-x-2 border-b-2 border-solid border-black bg-white">
+                                            {Array.from({length: num}).map((_, i) => (
+                                                <div key={i} className="flex gap-2 my-1">
+                                                    <div className="w-14 h-14 border-2 border-solid border-black flex items-center justify-center text-xl font-bold bg-white">
+                                                        {Math.random() > 0.5 ? i + 1 : ''}
+                                                    </div>
+                                                    <div className="w-14 h-14 border-2 border-solid border-black flex items-center justify-center text-xl font-bold bg-white"></div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* --- СТРАНИЦА 2 ДЛЯ ПЕЧАТИ: ЗМЕЙКИ И ПРИМЕРЫ --- */}
+                    <div className="print-page bg-white p-8 max-w-[800px] mx-auto shadow-lg print:shadow-none">
+                        <h1 className="text-3xl font-bold text-center mb-8 print-only text-black">Впиши пропущенные числа на дорожке</h1>
+                        
+                        <div className="mb-12">
+                            <h2 className="text-xl font-bold mb-4">Счет до 10:</h2>
+                            <div className="flex flex-wrap gap-2 justify-center">
+                                {[1,null,3,4,null,6,null,8,9,10].map((n, i) => (
+                                    <div key={i} className="flex items-center">
+                                        <div className="w-14 h-14 rounded-full border-2 border-solid border-black flex items-center justify-center text-2xl font-bold bg-white">
+                                            {n}
+                                        </div>
+                                        {i < 9 && <div className="w-4 h-0.5 bg-black"></div>}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <h2 className="text-xl font-bold mb-4">Счет до 20:</h2>
+                            <div className="flex flex-wrap gap-2 justify-center">
+                                {[1,2,null,4,5,null,7,8,null,10,11,null,13,14,15,null,17,null,19,20].map((n, i) => (
+                                    <div key={i} className="w-14 h-14 rounded-full border-2 border-solid border-black flex items-center justify-center text-xl font-bold mb-2 bg-white">
+                                        {n}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        
+                        {/* Динамически сгенерированные примеры! */}
+                        {examples.length > 0 && (
+                            <div className="mt-12 break-inside-avoid">
+                                <h2 className="text-xl font-bold mb-4">
+                                    Реши примеры на состав {selectedHouses.length === 1 ? 'числа' : 'чисел'} {selectedHouses.join(', ')}:
+                                </h2>
+                                <div className="grid grid-cols-3 gap-y-8 gap-x-4 text-2xl">
+                                    {examples.map((ex, i) => (
+                                        <div key={i} className="font-bold">{ex}</div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                </div>
+            );
+        };
+
+        // --- ГЛАВНОЕ МЕНЮ ---
+        const App = () => {
+            const [view, setView] = useState('menu');
+
+            const initAudio = () => {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            };
+
+            const goTo = (v) => {
+                initAudio();
+                setView(v);
+            };
+
+            if (view === 'counting') return <CountingGame onBack={() => setView('menu')} />;
+            if (view === 'houses') return <NumberHouses onBack={() => setView('menu')} />;
+            if (view === 'sequence') return <NumberSequence onBack={() => setView('menu')} />;
+            if (view === 'math') return <MathPractice onBack={() => setView('menu')} />;
+            if (view === 'print') return <PrintWorksheets onBack={() => setView('menu')} />;
+
+            // Экран меню
+            return (
+                <div className="w-full h-screen relative overflow-hidden bg-gradient-to-b from-sky-300 to-green-300 flex flex-col items-center justify-center p-4">
+                    <div className="sun"></div>
+                    
+                    <h1 className="text-6xl text-center font-bold text-white drop-shadow-lg mb-2 z-10" style={{ textShadow: '2px 4px 0px #4CAF50, 0px -2px 0px #4CAF50, -2px 0px 0px #4CAF50, 2px 0px 0px #4CAF50' }}>
+                        Птичий двор 🐔🦆
+                    </h1>
+                    <p className="text-2xl text-white font-bold drop-shadow-md mb-8 z-10">Веселая математика для малышей</p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 z-10 w-full max-w-3xl">
+                        <button onClick={() => goTo('counting')} className="bg-yellow-400 hover:bg-yellow-300 text-yellow-900 font-bold text-2xl py-6 rounded-3xl border-4 border-yellow-500 shadow-[0_8px_0_rgb(202,138,4)] transition-transform active:translate-y-2 active:shadow-none flex flex-col items-center gap-2">
+                            <span className="text-5xl">🐥</span> Учимся считать
+                        </button>
+                        <button onClick={() => goTo('houses')} className="bg-orange-400 hover:bg-orange-300 text-orange-900 font-bold text-2xl py-6 rounded-3xl border-4 border-orange-500 shadow-[0_8px_0_rgb(194,65,12)] transition-transform active:translate-y-2 active:shadow-none flex flex-col items-center gap-2">
+                            <span className="text-5xl">🏠</span> Состав числа
+                        </button>
+                        <button onClick={() => goTo('sequence')} className="bg-emerald-400 hover:bg-emerald-300 text-emerald-900 font-bold text-2xl py-6 rounded-3xl border-4 border-emerald-500 shadow-[0_8px_0_rgb(4,120,87)] transition-transform active:translate-y-2 active:shadow-none flex flex-col items-center gap-2">
+                            <span className="text-5xl">🥚</span> Дорожка из яиц
+                        </button>
+                        <button onClick={() => goTo('math')} className="bg-sky-400 hover:bg-sky-300 text-sky-900 font-bold text-2xl py-6 rounded-3xl border-4 border-sky-500 shadow-[0_8px_0_rgb(3,105,161)] transition-transform active:translate-y-2 active:shadow-none flex flex-col items-center gap-2">
+                            <span className="text-5xl">➕➖</span> Птичья математика
+                        </button>
+                    </div>
+
+                    <button onClick={() => goTo('print')} className="mt-8 z-10 bg-purple-500 hover:bg-purple-400 text-white font-bold text-xl py-4 px-12 rounded-full border-4 border-purple-600 shadow-[0_6px_0_rgb(126,34,206)] transition-transform active:translate-y-2 active:shadow-none flex items-center gap-3">
+                        <span className="text-3xl">🖨️</span> Распечатать задания
+                    </button>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
     </script>
 </body>
 </html>
